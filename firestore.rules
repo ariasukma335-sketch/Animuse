@@ -15,6 +15,20 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'aria.sukmawardana@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
     function isNonEmptyString(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
@@ -67,7 +81,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'memberNumber', 'memberId', 'name',
           'username', 'usernameLower', 'provider',
-          'watchSeconds', 'isPremium', 'bannerId',
+          'watchSeconds', 'isPremium', 'premiumUntil', 'bannerId',
           'customBannerUrl', 'bannerEpisodeSlug',
           'bannerEpisodeTitle', 'bannerPoster',
           'avatarId', 'avatarUrl',
@@ -89,6 +103,7 @@ service cloud.firestore {
         && data.watchSeconds >= 0
         && data.watchSeconds <= 86400000
         && data.isPremium is bool
+        && isOptionalNumber(data, 'premiumUntil', 0, 9999999999999)
         && isOptionalString(data, 'bannerId', 64)
         && isOptionalString(data, 'customBannerUrl', 1000)
         && isOptionalString(data, 'bannerEpisodeSlug', 240)
@@ -114,7 +129,66 @@ service cloud.firestore {
         && data.memberId == resource.data.memberId
         && data.provider == resource.data.provider
         && data.createdAt == resource.data.createdAt
-        && data.watchSeconds >= resource.data.watchSeconds;
+        && data.watchSeconds >= resource.data.watchSeconds
+        && !data.diff(resource.data).affectedKeys().hasAny(['isPremium', 'premiumUntil']);
+    }
+
+    function hasValidAdminPremiumUpdate(userId) {
+      let data = request.resource.data;
+      return hasValidUserProfileFields(userId)
+        && data.diff(resource.data).affectedKeys().hasOnly(['isPremium', 'premiumUntil', 'updatedAt'])
+        && data.isPremium is bool
+        && isOptionalNumber(data, 'premiumUntil', 0, 9999999999999)
+        && data.updatedAt == request.time;
+    }
+
+    function hasValidPaymentOrderCreate() {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'uid', 'memberId', 'userName', 'amount', 'durationDays',
+          'method', 'targetNumber', 'senderName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'memberId', 'userName', 'amount', 'durationDays',
+          'method', 'targetNumber', 'senderName', 'referenceCode',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == request.auth.uid
+        && isNonEmptyString(data.memberId, 1, 16)
+        && isNonEmptyString(data.userName, 1, 50)
+        && data.amount is int
+        && data.amount == 5000
+        && data.durationDays is int
+        && data.durationDays == 7
+        && data.method == 'dana'
+        && data.targetNumber == '081572987102'
+        && isNonEmptyString(data.senderName, 2, 60)
+        && isOptionalString(data, 'referenceCode', 64)
+        && data.status == 'pending'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function hasValidPaymentOrderAdminUpdate() {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'uid', 'memberId', 'userName', 'amount', 'durationDays',
+          'method', 'targetNumber', 'senderName', 'status',
+          'createdAt', 'updatedAt', 'reviewedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'memberId', 'userName', 'amount', 'durationDays',
+          'method', 'targetNumber', 'senderName', 'referenceCode',
+          'status', 'approvedUntil', 'createdAt', 'updatedAt', 'reviewedAt'
+        ])
+        && data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedUntil', 'reviewedAt', 'updatedAt'])
+        && resource.data.status == 'pending'
+        && data.status in ['approved', 'rejected']
+        && data.uid == resource.data.uid
+        && data.createdAt == resource.data.createdAt
+        && isOptionalNumber(data, 'approvedUntil', 0, 9999999999999)
+        && data.reviewedAt == request.time
+        && data.updatedAt == request.time;
     }
 
     function hasValidBookmark(slug) {
@@ -220,12 +294,15 @@ service cloud.firestore {
 
     // User Profiles (no PII stored here)
     match /users/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
       allow list: if false;
       allow create: if isOwner(userId)
         && hasValidUserProfileFields(userId)
+        && request.resource.data.isPremium == false
+        && !('premiumUntil' in request.resource.data)
         && getAfter(/databases/$(database)/documents/counters/members).data.lastId == request.resource.data.memberNumber;
-      allow update: if isOwner(userId) && hasValidUserUpdate(userId);
+      allow update: if (isOwner(userId) && hasValidUserUpdate(userId))
+        || (isAdmin() && hasValidAdminPremiumUpdate(userId));
       allow delete: if false;
 
       match /private/{docId} {
@@ -268,6 +345,15 @@ service cloud.firestore {
         && request.resource.data.likedAt is number;
       allow update: if false;
       allow delete: if isOwner(userId);
+    }
+
+    // Manual DANA Payment Orders (Rp 5.000 / 7 days)
+    match /payment_orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid));
+      allow list: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow create: if isAuthenticated() && isValidId(orderId) && hasValidPaymentOrderCreate();
+      allow update: if isAdmin() && isValidId(orderId) && hasValidPaymentOrderAdminUpdate();
+      allow delete: if false;
     }
 
     // Deny everything else by default

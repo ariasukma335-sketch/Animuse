@@ -86,7 +86,7 @@ export function AuthModal({open, onClose, onSuccess}: AuthModalProps) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-lg font-bold text-white">
-              Masuk / Buat Akun Animuse
+              Masuk / Buat Akun KuraStream
             </h2>
             <p className="mt-0.5 text-xs text-zinc-300">
               Setiap akun baru otomatis mendapat ID berurutan mulai dari{' '}

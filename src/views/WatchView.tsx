@@ -9,6 +9,7 @@ import {
   Coins,
   Download,
   ExternalLink,
+  FastForward,
   Image as ImageIcon,
   RefreshCw,
   Send,
@@ -109,9 +110,68 @@ export function WatchView({
   const [serverSwitchNotice, setServerSwitchNotice] = useState<string | null>(null);
   const [bannerSavedNotice, setBannerSavedNotice] = useState(false);
   const [showPointReward, setShowPointReward] = useState(false);
+  const [isSpeedBoost, setIsSpeedBoost] = useState(false);
   const activeEpBtnRef = useRef<HTMLButtonElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const triedServersRef = useRef<Set<number>>(new Set());
+  const holdTimerRef = useRef<number | null>(null);
+  const prevPlaybackRateRef = useRef(1);
+  const isBoostingRef = useRef(false);
+
+  const stopSpeedBoost = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (isBoostingRef.current) {
+      isBoostingRef.current = false;
+      setIsSpeedBoost(false);
+      if (videoRef.current) {
+        videoRef.current.playbackRate = prevPlaybackRateRef.current || 1;
+      }
+    }
+  };
+
+  const startSpeedBoostNow = () => {
+    const vid = videoRef.current;
+    if (!vid || isBoostingRef.current) return;
+    prevPlaybackRateRef.current = vid.playbackRate === 2 ? 1 : vid.playbackRate || 1;
+    vid.playbackRate = 2;
+    isBoostingRef.current = true;
+    setIsSpeedBoost(true);
+  };
+
+  const handleVideoHoldStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (hlsError) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    // Leave the bottom native controls bar untouched (seek bar, play/pause, fullscreen)
+    if (e.clientY - rect.top > rect.height - 54) return;
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+    }
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      startSpeedBoostNow();
+    }, 220);
+  };
+
+  useEffect(() => {
+    const onGlobalRelease = () => stopSpeedBoost();
+    window.addEventListener('pointerup', onGlobalRelease);
+    window.addEventListener('pointercancel', onGlobalRelease);
+    window.addEventListener('blur', onGlobalRelease);
+    return () => {
+      stopSpeedBoost();
+      window.removeEventListener('pointerup', onGlobalRelease);
+      window.removeEventListener('pointercancel', onGlobalRelease);
+      window.removeEventListener('blur', onGlobalRelease);
+    };
+  }, []);
+
+  useEffect(() => {
+    stopSpeedBoost();
+  }, [episodeSlug, selectedServerIdx, reloadNonce]);
 
   useEffect(() => {
     if (!lastPointsAwardedAt) return;
@@ -353,9 +413,20 @@ export function WatchView({
             </div>
           ) : activeStreamUrl ? (
             activeServer?.type === 'hls' || activeServer?.type === 'mp4' ? (
-              <div className="relative h-full w-full bg-black">
+              <div
+                className="relative h-full w-full bg-black select-none"
+                onPointerDown={handleVideoHoldStart}
+                onPointerUp={stopSpeedBoost}
+                onPointerLeave={stopSpeedBoost}
+                onPointerCancel={stopSpeedBoost}
+                onContextMenu={(e) => {
+                  if (isBoostingRef.current || holdTimerRef.current !== null) {
+                    e.preventDefault();
+                  }
+                }}
+              >
                 <video
-                  ref={activeServer?.type === 'hls' ? videoRef : undefined}
+                  ref={videoRef}
                   key={`${activeServer?.type}-${activeStreamUrl}-${reloadNonce}`}
                   src={activeServer?.type === 'mp4' ? activeStreamUrl : undefined}
                   controls
@@ -375,6 +446,12 @@ export function WatchView({
                   }}
                   className="h-full w-full bg-black object-contain"
                 />
+                {isSpeedBoost && (
+                  <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full border border-orange-300/60 bg-black/75 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-[0_8px_24px_rgba(249,115,22,0.45)] backdrop-blur-md">
+                    <FastForward className="h-3.5 w-3.5 text-orange-400 animate-pulse" />
+                    <span>2x Mempercepat</span>
+                  </div>
+                )}
                 {!isServerReady && !hlsError && (
                   <div className="pointer-events-none absolute top-3 left-3 rounded-full border border-white/15 bg-black/70 px-3 py-1 text-[11px] font-medium text-zinc-200 backdrop-blur-md">
                     Menghubungkan {activeServer?.label}...
@@ -467,6 +544,28 @@ export function WatchView({
                   {srv.label}
                 </button>
               ))}
+              {(activeServer?.type === 'hls' || activeServer?.type === 'mp4') && (
+                <button
+                  type="button"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    startSpeedBoostNow();
+                  }}
+                  onPointerUp={stopSpeedBoost}
+                  onPointerLeave={stopSpeedBoost}
+                  onPointerCancel={stopSpeedBoost}
+                  onContextMenu={(e) => e.preventDefault()}
+                  aria-label="Tahan untuk mempercepat video 2x"
+                  className={`inline-flex min-h-[34px] shrink-0 select-none items-center gap-1 rounded-xl px-3 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                    isSpeedBoost
+                      ? 'liquid-glass-orange text-white'
+                      : 'liquid-glass-subtle text-orange-200 hover:bg-white/[0.12]'
+                  }`}
+                >
+                  <FastForward className="h-3.5 w-3.5" />
+                  <span>{isSpeedBoost ? '2x Aktif' : 'Tahan 2x'}</span>
+                </button>
+              )}
               {activeStreamUrl && (
                 <a
                   href={activeServer?.rawUrl || activeStreamUrl}
@@ -652,8 +751,10 @@ export function WatchView({
                   episodeTitle: `${episode.seriesName} Ep ${episode.episodeNumber || '1'}`,
                   poster: animeDetail?.poster || hintPoster || '',
                 });
-                setBannerSavedNotice(true);
-                setTimeout(() => setBannerSavedNotice(false), 2600);
+                if (isPremium) {
+                  setBannerSavedNotice(true);
+                  setTimeout(() => setBannerSavedNotice(false), 2600);
+                }
               }}
               className="liquid-glass-subtle flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-xs font-semibold text-sky-200 hover:border-sky-400/50 hover:text-white"
             >

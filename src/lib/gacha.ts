@@ -1,11 +1,3 @@
-import shadowWarriorImg from '../assets/images/anime_shadow_warrior_1797632585192.jpg';
-import crimsonSamuraiImg from '../assets/images/anime_crimson_samurai_1797632587099.jpg';
-import cosmicNebulaImg from '../assets/images/anime_cosmic_nebula_1797632584732.jpg';
-import sakuraMoonImg from '../assets/images/anime_sakura_moon_1797632587064.jpg';
-import shadowAvatarImg from '../assets/images/avatar_shadow_anime_1797634297987.jpg';
-import samuraiAvatarImg from '../assets/images/avatar_samurai_anime_1797634297190.jpg';
-import galaxyAvatarImg from '../assets/images/avatar_galaxy_anime_1797634298566.jpg';
-import sakuraAvatarImg from '../assets/images/avatar_sakura_anime_1797634298087.jpg';
 import type {RarityTier} from '../types/anime';
 
 export const POINTS_PER_WATCH_BLOCK = 50;
@@ -14,6 +6,8 @@ export const SPIN_COST = 100;
 export const DUPLICATE_REFUND = 30;
 
 export const STARTER_BANNER_ID = 'normal-slate';
+export const OBITO_SHARINGAN_BANNER_ID = 'legend-obito-sharingan';
+export const STARTER_BANNER_IDS = [STARTER_BANNER_ID, OBITO_SHARINGAN_BANNER_ID];
 export const STARTER_AVATAR_ID = 'av-normal-rookie';
 
 export interface RarityMeta {
@@ -97,7 +91,7 @@ export interface GachaBannerItem {
   imageSrc: string;
   filterClass: string;
   bgGradient: string;
-  particleTheme: 'slate' | 'sakura' | 'ember' | 'galaxy' | 'shadow';
+  particleTheme: 'slate' | 'sakura' | 'ember' | 'galaxy' | 'shadow' | 'sharingan';
   motionClass: 'anime-banner-motion-a' | 'anime-banner-motion-b';
   starter?: boolean;
 }
@@ -112,167 +106,347 @@ export interface GachaAvatarItem {
   starter?: boolean;
 }
 
+// 16 Real Official Anime Battle & Action Banners (Zero AI art)
 export const GACHA_BANNERS: GachaBannerItem[] = [
+  // NORMAL (4)
   {
     id: 'normal-slate',
-    name: 'Shadow Dusk',
-    subtitle: 'Senja bayangan tenang',
+    name: 'Naruto Shippuden',
+    subtitle: 'Shinobi duel & chakra',
     rarity: 'Normal',
-    imageSrc: shadowWarriorImg,
-    filterClass: 'grayscale-[35%] brightness-90 contrast-105',
-    bgGradient: 'from-[#18181f] via-[#101018] to-[#08080c]',
-    particleTheme: 'slate',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/1735.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#24160b] via-[#12101a] to-[#08080c]',
+    particleTheme: 'ember',
     motionClass: 'anime-banner-motion-a',
     starter: true,
   },
   {
     id: 'normal-mist',
-    name: 'Sakura Mist',
-    subtitle: 'Kabut kelopak lembut',
+    name: 'Vinland Saga',
+    subtitle: 'Pertarungan ksatria utara',
     rarity: 'Normal',
-    imageSrc: sakuraMoonImg,
-    filterClass: 'saturate-[65%] brightness-90',
-    bgGradient: 'from-[#1d1822] via-[#13111c] to-[#08080c]',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/101348-pivKKffCAwAY.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#18181f] via-[#101318] to-[#08080c]',
     particleTheme: 'slate',
     motionClass: 'anime-banner-motion-b',
   },
   {
+    id: 'normal-opm',
+    name: 'One Punch Man',
+    subtitle: 'Aksi pukulan maut Saitama',
+    rarity: 'Normal',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/21087-sHb9zUZFsHe1.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#241d0b] via-[#18100d] to-[#08080c]',
+    particleTheme: 'ember',
+    motionClass: 'anime-banner-motion-a',
+  },
+  {
+    id: 'normal-kaiju',
+    name: 'Kaiju No. 8',
+    subtitle: 'Pertempuran pasukan anti-kaiju',
+    rarity: 'Normal',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/153288-JNsWuMPMAuJL.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#0a1d26] via-[#0f131f] to-[#08080c]',
+    particleTheme: 'slate',
+    motionClass: 'anime-banner-motion-b',
+  },
+
+  // RARE (4)
+  {
     id: 'rare-azure',
-    name: 'Azure Moon',
-    subtitle: 'Bulan biru di atas kuil',
+    name: 'One Piece',
+    subtitle: 'Pertarungan lautan Grand Line',
     rarity: 'Rare',
-    imageSrc: sakuraMoonImg,
-    filterClass: 'hue-rotate-[175deg] saturate-[125%] contrast-105',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/21-wf37VakJmZqs.jpg',
+    filterClass: '',
     bgGradient: 'from-[#072038] via-[#0c1a30] to-[#07080f]',
     particleTheme: 'galaxy',
     motionClass: 'anime-banner-motion-b',
   },
   {
     id: 'rare-frost',
-    name: 'Frost Ronin',
-    subtitle: 'Hembusan angin salju biru',
+    name: 'Hunter × Hunter',
+    subtitle: 'Benturan Nen Gon & Killua',
     rarity: 'Rare',
-    imageSrc: crimsonSamuraiImg,
-    filterClass: 'hue-rotate-[190deg] saturate-[115%] brightness-105',
-    bgGradient: 'from-[#082236] via-[#10192b] to-[#07080f]',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/11061-8WkkTZ6duKpq.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#082236] via-[#0d1f21] to-[#07080f]',
     particleTheme: 'galaxy',
     motionClass: 'anime-banner-motion-a',
   },
   {
+    id: 'rare-mob',
+    name: 'Mob Psycho 100',
+    subtitle: 'Ledakan esper 100%',
+    rarity: 'Rare',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/21507-Qx8bGsLXUgLo.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#0d1c36] via-[#1c1030] to-[#07080f]',
+    particleTheme: 'shadow',
+    motionClass: 'anime-banner-motion-b',
+  },
+  {
+    id: 'rare-mugen',
+    name: 'Demon Slayer: Mugen',
+    subtitle: 'Kobaran api Rengoku',
+    rarity: 'Rare',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/129874-3ipZzS50i9Ta.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#2e1209] via-[#1d1016] to-[#07080f]',
+    particleTheme: 'ember',
+    motionClass: 'anime-banner-motion-a',
+  },
+
+  // EPIC (4)
+  {
     id: 'epic-monarch',
-    name: 'Shadow Monarch',
-    subtitle: 'Gerhana ungu pendekar bayangan',
+    name: 'Attack on Titan',
+    subtitle: 'Pertarungan pasukan pengintai',
     rarity: 'Epic',
-    imageSrc: shadowWarriorImg,
-    filterClass: 'saturate-[135%] contrast-110 brightness-105',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/16498-8jpFCOcDmneX.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#291712] via-[#1a1324] to-[#08080e]',
+    particleTheme: 'ember',
+    motionClass: 'anime-banner-motion-a',
+  },
+  {
+    id: 'epic-sakura',
+    name: 'Chainsaw Man',
+    subtitle: 'Duel iblis berdarah',
+    rarity: 'Epic',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/127230-o8IRwCGVr9KW.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#360c1b] via-[#1d0e28] to-[#08080f]',
+    particleTheme: 'ember',
+    motionClass: 'anime-banner-motion-b',
+  },
+  {
+    id: 'epic-jjk1',
+    name: 'Jujutsu Kaisen',
+    subtitle: 'Domain expansion & kutukan',
+    rarity: 'Epic',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/113415-jQBSkxWAAk83.jpg',
+    filterClass: '',
     bgGradient: 'from-[#220b3d] via-[#13113c] to-[#08080e]',
     particleTheme: 'shadow',
     motionClass: 'anime-banner-motion-a',
   },
   {
-    id: 'epic-sakura',
-    name: 'Sakura Eclipse',
-    subtitle: 'Jembatan kuil & badai kelopak',
+    id: 'epic-dbs',
+    name: 'Dragon Ball Super',
+    subtitle: 'Turnamen kekuatan semesta',
     rarity: 'Epic',
-    imageSrc: sakuraMoonImg,
-    filterClass: 'saturate-[140%] contrast-110',
-    bgGradient: 'from-[#360c2d] via-[#1d0e36] to-[#08080f]',
-    particleTheme: 'sakura',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/21175-Qo9gdGPUm4Im.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#101c42] via-[#2b1038] to-[#08080e]',
+    particleTheme: 'galaxy',
     motionClass: 'anime-banner-motion-b',
   },
+
+  // LEGEND (4)
   {
     id: 'legend-crimson',
-    name: 'Crimson Shogun',
-    subtitle: 'Torii api & bara maple legendaris',
+    name: 'Kimetsu: Yuukaku-hen',
+    subtitle: 'Duel klimaks Distrik Hiburan',
     rarity: 'Legend',
-    imageSrc: crimsonSamuraiImg,
-    filterClass: 'saturate-[145%] contrast-115 brightness-105',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/142329-i413SzLmToZN.jpg',
+    filterClass: '',
     bgGradient: 'from-[#3b1207] via-[#4a1c06] to-[#0b0708]',
     particleTheme: 'ember',
     motionClass: 'anime-banner-motion-b',
   },
   {
     id: 'legend-galaxy',
-    name: 'Galaxy Meteor',
-    subtitle: 'Nebula kosmik & hujan bintang jatuh',
+    name: 'JJK Season 2',
+    subtitle: 'Insiden Shibuya legendaris',
     rarity: 'Legend',
-    imageSrc: cosmicNebulaImg,
-    filterClass: 'saturate-[140%] contrast-112 brightness-108',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/145064-esDtAY2He7sk.jpg',
+    filterClass: '',
     bgGradient: 'from-[#07263d] via-[#26124d] to-[#090812]',
     particleTheme: 'galaxy',
     motionClass: 'anime-banner-motion-a',
   },
+  {
+    id: 'legend-bleach',
+    name: 'Bleach: TYBW',
+    subtitle: 'Perang darah seribu tahun',
+    rarity: 'Legend',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/116674-l2YlIyJzvGSV.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#2e0c0d] via-[#1b0e2e] to-[#08080f]',
+    particleTheme: 'shadow',
+    motionClass: 'anime-banner-motion-a',
+  },
+  {
+    id: 'legend-solo',
+    name: 'Solo Leveling',
+    subtitle: 'Kebangkitan Shadow Monarch',
+    rarity: 'Legend',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/151807-37yfQA3ym8PA.jpg',
+    filterClass: '',
+    bgGradient: 'from-[#0c1338] via-[#1b0f40] to-[#07080f]',
+    particleTheme: 'galaxy',
+    motionClass: 'anime-banner-motion-b',
+  },
+  {
+    id: OBITO_SHARINGAN_BANNER_ID,
+    name: 'Sharingan Obito',
+    subtitle: 'Mangekyou Kamui berputar',
+    rarity: 'Legend',
+    imageSrc: '',
+    filterClass: '',
+    bgGradient: 'from-[#2e0508] via-[#140305] to-[#050204]',
+    particleTheme: 'sharingan',
+    motionClass: 'anime-banner-motion-a',
+    starter: true,
+  },
 ];
 
+// 16 Real Official Anime Character Portraits (Zero AI art)
 export const GACHA_AVATARS: GachaAvatarItem[] = [
+  // NORMAL (4)
   {
     id: 'av-normal-rookie',
-    name: 'Rookie Shade',
-    subtitle: 'Pendekar pemula',
+    name: 'Naruto Uzumaki',
+    subtitle: 'Hokage Ketujuh Konoha',
     rarity: 'Normal',
-    imageSrc: shadowAvatarImg,
-    filterClass: 'grayscale-[40%] brightness-95',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b17-phjcWCkRuIhu.png',
+    filterClass: '',
     starter: true,
   },
   {
     id: 'av-normal-petal',
-    name: 'Petal Wanderer',
-    subtitle: 'Pengembara musim semi',
+    name: 'Saitama',
+    subtitle: 'Pahlawan satu pukulan',
     rarity: 'Normal',
-    imageSrc: sakuraAvatarImg,
-    filterClass: 'saturate-[65%] brightness-95',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b73935-ON5d0mAcrItd.jpg',
+    filterClass: '',
   },
   {
+    id: 'av-normal-tanjiro',
+    name: 'Tanjiro Kamado',
+    subtitle: 'Pembasmi iblis Hinokami',
+    rarity: 'Normal',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b126071-BTNEc1nRIv68.png',
+    filterClass: '',
+  },
+  {
+    id: 'av-normal-eren',
+    name: 'Eren Yeager',
+    subtitle: 'Pengendali Attack Titan',
+    rarity: 'Normal',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b40882-dsj7IP943WFF.jpg',
+    filterClass: '',
+  },
+
+  // RARE (4)
+  {
     id: 'av-rare-azure',
-    name: 'Azure Blade',
-    subtitle: 'Ksatria bulan biru',
+    name: 'Sasuke Uchiha',
+    subtitle: 'Rival Naruto & Rinnegan',
     rarity: 'Rare',
-    imageSrc: samuraiAvatarImg,
-    filterClass: 'hue-rotate-[185deg] saturate-[125%] contrast-105',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b13-SISLEw1oAD7a.png',
+    filterClass: '',
   },
   {
     id: 'av-rare-frost',
-    name: 'Frost Spirit',
-    subtitle: 'Roh sakura es',
+    name: 'Killua Zoldyck',
+    subtitle: 'Godspeed kilat Zoldyck',
     rarity: 'Rare',
-    imageSrc: sakuraAvatarImg,
-    filterClass: 'hue-rotate-[175deg] saturate-[125%] brightness-105',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b27-Z5O02kQUydpT.jpg',
+    filterClass: '',
   },
   {
+    id: 'av-rare-kakashi',
+    name: 'Kakashi Hatake',
+    subtitle: 'Ninja Peniru Sharingan',
+    rarity: 'Rare',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b85-mkVBh2yjxjmx.png',
+    filterClass: '',
+  },
+  {
+    id: 'av-rare-luffy',
+    name: 'Monkey D. Luffy',
+    subtitle: 'Kapten Topi Jerami',
+    rarity: 'Rare',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b40-MNypXsxSRb1R.png',
+    filterClass: '',
+  },
+
+  // EPIC (4)
+  {
     id: 'av-epic-phantom',
-    name: 'Phantom Lord',
-    subtitle: 'Penguasa aura ungu',
+    name: 'Itachi Uchiha',
+    subtitle: 'Master Mangekyou Sharingan',
     rarity: 'Epic',
-    imageSrc: shadowAvatarImg,
-    filterClass: 'saturate-[140%] contrast-112 brightness-105',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b14-9Kb1E5oel1ke.png',
+    filterClass: '',
   },
   {
     id: 'av-epic-sakura',
-    name: 'Blossom Empress',
-    subtitle: 'Ratu kelopak malam',
+    name: 'Levi Ackerman',
+    subtitle: 'Prajurit terkuat manusia',
     rarity: 'Epic',
-    imageSrc: sakuraAvatarImg,
-    filterClass: 'saturate-[140%] contrast-110',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b45627-CR68RyZmddGG.png',
+    filterClass: '',
   },
   {
+    id: 'av-epic-zoro',
+    name: 'Roronoa Zoro',
+    subtitle: 'Pendekar tiga pedang',
+    rarity: 'Epic',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b62-S7oAeA9WInjV.png',
+    filterClass: '',
+  },
+  {
+    id: 'av-epic-ichigo',
+    name: 'Ichigo Kurosaki',
+    subtitle: 'Shinigami Bankai Zangetsu',
+    rarity: 'Epic',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b5-a7bkJgjhhigE.png',
+    filterClass: '',
+  },
+
+  // LEGEND (4)
+  {
     id: 'av-legend-shogun',
-    name: 'Inferno Shogun',
-    subtitle: 'Samurai bara abadi',
+    name: 'Madara Uchiha',
+    subtitle: 'Legenda Klan Uchiha',
     rarity: 'Legend',
-    imageSrc: samuraiAvatarImg,
-    filterClass: 'saturate-[145%] contrast-115 brightness-106',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b53901-HnRKSoHMG5Vg.png',
+    filterClass: '',
   },
   {
     id: 'av-legend-galaxy',
-    name: 'Celestial Star',
-    subtitle: 'Entitas bintang galaksi',
+    name: 'Satoru Gojo',
+    subtitle: 'Penyihir jujutsu terkuat',
     rarity: 'Legend',
-    imageSrc: galaxyAvatarImg,
-    filterClass: 'saturate-[145%] contrast-115 brightness-108',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b127691-9zqh1xpIubn7.png',
+    filterClass: '',
+  },
+  {
+    id: 'av-legend-sukuna',
+    name: 'Ryomen Sukuna',
+    subtitle: 'Raja Kutukan Legendaris',
+    rarity: 'Legend',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b133701-rCQuDpHr3UZL.png',
+    filterClass: '',
+  },
+  {
+    id: 'av-legend-jinwoo',
+    name: 'Sung Jinwoo',
+    subtitle: 'Raja Bayangan Monarch',
+    rarity: 'Legend',
+    imageSrc: 'https://s4.anilist.co/file/anilistcdn/character/large/b129928-BCEjVaP0AQSw.png',
+    filterClass: '',
   },
 ];
 
-// Map legacy preset IDs to their modern gacha equivalents
+// Map legacy preset IDs to their modern real-anime equivalents
 const LEGACY_BANNER_MAP: Record<string, string> = {
   'shadow-monarch': 'epic-monarch',
   'crimson-eclipse': 'legend-crimson',
@@ -347,12 +521,18 @@ export function rollGachaItem(
   const kind: 'avatar' | 'banner' = Math.random() < 0.5 ? 'avatar' : 'banner';
   const pool =
     kind === 'avatar'
-      ? GACHA_AVATARS.filter((a) => a.rarity === rarity)
-      : GACHA_BANNERS.filter((b) => b.rarity === rarity);
+      ? GACHA_AVATARS.filter((a) => a.rarity === rarity && !a.starter)
+      : GACHA_BANNERS.filter((b) => b.rarity === rarity && !b.starter);
 
-  const picked = pool[Math.floor(Math.random() * pool.length)] || (
-    kind === 'avatar' ? GACHA_AVATARS[0] : GACHA_BANNERS[0]
-  );
+  const fallbackPool =
+    kind === 'avatar'
+      ? GACHA_AVATARS.filter((a) => !a.starter)
+      : GACHA_BANNERS.filter((b) => !b.starter);
+
+  const picked =
+    pool[Math.floor(Math.random() * pool.length)] ||
+    fallbackPool[Math.floor(Math.random() * fallbackPool.length)] ||
+    (kind === 'avatar' ? GACHA_AVATARS[0] : GACHA_BANNERS[0]);
 
   const ownedList = kind === 'avatar' ? unlockedAvatars : unlockedBanners;
   const isDuplicate = ownedList.includes(picked.id);

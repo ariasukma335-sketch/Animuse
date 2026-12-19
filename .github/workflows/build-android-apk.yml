@@ -1,12 +1,12 @@
-name: Build Animuse Android APK
+name: Build KuraStream Android APK
 
 on:
   workflow_dispatch:
     inputs:
       app_url:
-        description: 'URL publik aplikasi Animuse yang sudah di-Publish (diawali https://)'
+        description: 'URL publik aplikasi KuraStream yang sudah di-Publish (diawali https://)'
         required: true
-        default: 'https://ais-pre-cfl4wro6xlaapey2ohfyso-951118635481.asia-east1.run.app'
+        default: 'https://wajikanime-stream.ai.studio'
         type: string
 
 jobs:
@@ -53,14 +53,14 @@ jobs:
             const cleanUrl = parsed.origin + (parsed.pathname === "/" ? "" : parsed.pathname);
 
             fs.writeFileSync("android-shell/package.json", JSON.stringify({
-              name: "animuse-android-shell",
+              name: "kurastream-android-shell",
               private: true,
               version: "1.0.0"
             }, null, 2));
 
             fs.writeFileSync("android-shell/capacitor.config.json", JSON.stringify({
-              appId: "app.animuse.mobile",
-              appName: "Animuse",
+              appId: "app.kurastream.mobile",
+              appName: "KuraStream",
               webDir: "www",
               backgroundColor: "#07070B",
               server: {
@@ -75,9 +75,9 @@ jobs:
 
             fs.writeFileSync("android-shell/www/index.html", `<!doctype html>
           <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-          <title>Animuse</title>
+          <title>KuraStream</title>
           <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#07070B;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px}</style>
-          </head><body><div><h1>Animuse</h1><p>Pastikan HP terhubung ke internet lalu buka kembali aplikasi.</p></div></body></html>`);
+          </head><body><div><h1>KuraStream</h1><p>Pastikan HP terhubung ke internet lalu buka kembali aplikasi.</p></div></body></html>`);
           '
 
       - name: Install Capacitor and add Android project
@@ -93,9 +93,9 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload Animuse APK artifact
+      - name: Upload KuraStream APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Animuse-APK
+          name: KuraStream-APK
           path: android-shell/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30

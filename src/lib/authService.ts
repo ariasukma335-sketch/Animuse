@@ -108,7 +108,7 @@ export async function ensureUserProfileTransaction(
         });
       }
 
-      const displayName = (options.username || user.displayName || 'Otaku Animuse')
+      const displayName = (options.username || user.displayName || 'Otaku KuraStream')
         .trim()
         .slice(0, 50);
 

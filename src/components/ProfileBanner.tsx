@@ -1,13 +1,16 @@
 import {useEffect, useRef, useState} from 'react';
-import {Crown, Film, Lock, Pause, Play, SlidersHorizontal, Sparkles} from 'lucide-react';
+import {Crown, Film, Lock, Pause, Play, Sparkles} from 'lucide-react';
 import {fetchEpisodeDetail} from '../lib/api';
 import {
   GACHA_BANNERS,
+  OBITO_SHARINGAN_BANNER_ID,
   RARITY_META,
   STARTER_BANNER_ID,
+  STARTER_BANNER_IDS,
   getBannerItemById,
 } from '../lib/gacha';
 import type {HomeAnimeItem, RarityTier} from '../types/anime';
+import {SharinganObitoArt} from './SharinganObitoArt';
 
 export interface BannerPreset {
   id: string;
@@ -51,12 +54,7 @@ interface ProfileBannerProps {
   bannerEpisodeSlug?: string;
   bannerEpisodeTitle?: string;
   bannerPoster?: string;
-  episodeChoices?: HomeAnimeItem[];
-  unlockedBanners?: string[];
   isPremium: boolean;
-  onSelectBanner: (update: BannerUpdatePayload) => void;
-  onRequirePremium: () => void;
-  onOpenGacha?: () => void;
 }
 
 export function ProfileBanner({
@@ -66,16 +64,9 @@ export function ProfileBanner({
   bannerEpisodeSlug,
   bannerEpisodeTitle,
   bannerPoster,
-  episodeChoices = [],
-  unlockedBanners = [STARTER_BANNER_ID],
   isPremium,
-  onSelectBanner,
-  onRequirePremium,
-  onOpenGacha,
 }: ProfileBannerProps) {
   const [isPlaying, setIsPlaying] = useState(true);
-  const [showPicker, setShowPicker] = useState(false);
-  const [urlInput, setUrlInput] = useState(customBannerUrl || '');
   const [videoFailed, setVideoFailed] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [episodeMp4Url, setEpisodeMp4Url] = useState<string | null>(null);
@@ -83,7 +74,6 @@ export function ProfileBanner({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const ownedSet = new Set([STARTER_BANNER_ID, ...unlockedBanners]);
   const activeItem = getBannerItemById(bannerId);
   const isEpisodeBanner = Boolean(isPremium && bannerEpisodeSlug);
   const activeRarity: RarityTier = isEpisodeBanner
@@ -272,6 +262,13 @@ export function ProfileBanner({
           ctx.beginPath();
           ctx.arc(px, py, p.r * 0.95, 0, Math.PI * 2);
           ctx.fill();
+        } else if (theme === 'sharingan') {
+          ctx.fillStyle = p.phase > 3 ? '#FCA5A5' : '#EF4444';
+          ctx.shadowColor = '#DC2626';
+          ctx.shadowBlur = 11;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r * 1.15, 0, Math.PI * 2);
+          ctx.fill();
         } else {
           ctx.fillStyle = '#D4D4D8';
           ctx.beginPath();
@@ -294,23 +291,6 @@ export function ProfileBanner({
     };
   }, [activeItem.particleTheme, activeRarity, isEpisodeBanner, shouldAnimate, canUseVideo]);
 
-  const handleSaveCustomUrl = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isPremium) {
-      onRequirePremium();
-      return;
-    }
-    const clean = urlInput.trim();
-    onSelectBanner({
-      bannerId: activeItem.id,
-      bannerRarity: activeItem.rarity,
-      customBannerUrl: clean || undefined,
-      bannerEpisodeSlug: undefined,
-      bannerEpisodeTitle: undefined,
-      bannerPoster: undefined,
-    });
-    setShowPicker(false);
-  };
 
   const badgeLabel = isEpisodeBanner
     ? `${bannerEpisodeTitle || 'Episode Anime'} · ${
@@ -319,26 +299,29 @@ export function ProfileBanner({
     : activeItem.name;
 
   return (
-    <div className="space-y-2.5">
-      <div
-        className={`relative h-48 sm:h-60 w-full overflow-hidden rounded-3xl border bg-gradient-to-br ${activeItem.bgGradient} ${rarityMeta.bannerBorderClass}`}
-      >
-        {canUseVideo ? (
-          <video
-            ref={videoRef}
-            key={resolvedVideoUrl}
-            src={resolvedVideoUrl}
-            autoPlay={isPlaying}
-            loop
-            muted
-            playsInline
-            poster={displayPoster}
-            onError={() => setVideoFailed(true)}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <>
-            {!imgFailed && (
+    <div
+      className={`relative h-48 sm:h-60 w-full overflow-hidden rounded-3xl border bg-gradient-to-br ${activeItem.bgGradient} ${rarityMeta.bannerBorderClass}`}
+    >
+      {canUseVideo ? (
+        <video
+          ref={videoRef}
+          key={resolvedVideoUrl}
+          src={resolvedVideoUrl}
+          autoPlay={isPlaying}
+          loop
+          muted
+          playsInline
+          poster={displayPoster}
+          onError={() => setVideoFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <>
+          {!isEpisodeBanner && activeItem.id === OBITO_SHARINGAN_BANNER_ID ? (
+            <SharinganObitoArt mode="banner" paused={!shouldAnimate} />
+          ) : (
+            !imgFailed &&
+            Boolean(displayPoster) && (
               <img
                 src={displayPoster}
                 alt={bannerEpisodeTitle || activeItem.name}
@@ -348,246 +331,312 @@ export function ProfileBanner({
                   isEpisodeBanner ? '' : activeItem.filterClass
                 } ${activeItem.motionClass} ${shouldAnimate ? '' : 'anime-banner-paused'}`}
               />
-            )}
-            <canvas
-              ref={canvasRef}
-              className="pointer-events-none absolute inset-0 h-full w-full block"
-            />
-          </>
-        )}
-
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070B]/95 via-[#07070B]/20 to-black/40" />
-
-        {/* Top-left compact name & optional Premium mark */}
-        <div className="absolute left-3.5 top-3 flex max-w-[62%] flex-wrap items-center gap-1.5">
-          <span className="liquid-glass-subtle inline-flex max-w-full items-center truncate rounded-full px-3 py-1 text-[11px] font-semibold text-zinc-100">
-            <span className="truncate">{badgeLabel}</span>
-          </span>
-          {isPremium && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/45 px-2 py-0.5 text-[10px] font-bold text-amber-100 backdrop-blur-md">
-              <Crown className="h-3 w-3" />
-              VIP
-            </span>
+            )
           )}
-        </div>
+          <canvas
+            ref={canvasRef}
+            className="pointer-events-none absolute inset-0 h-full w-full block"
+          />
+        </>
+      )}
 
-        {/* Top-right Rarity Pill — matching the reference screenshot */}
-        <div className="absolute right-3.5 top-3">
-          <span
-            className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${rarityMeta.badgeClass}`}
-          >
-            {rarityMeta.label}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070B]/95 via-[#07070B]/20 to-black/40" />
+
+      {/* Top-left compact name & optional Premium mark */}
+      <div className="absolute left-3.5 top-3 flex max-w-[62%] flex-wrap items-center gap-1.5">
+        <span className="liquid-glass-subtle inline-flex max-w-full items-center truncate rounded-full px-3 py-1 text-[11px] font-semibold text-zinc-100">
+          <span className="truncate">{badgeLabel}</span>
+        </span>
+        {isPremium && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/45 px-2 py-0.5 text-[10px] font-bold text-amber-100 backdrop-blur-md">
+            <Crown className="h-3 w-3" />
+            VIP
           </span>
-        </div>
-
-        {/* Bottom-right Play/Pause & Picker buttons */}
-        <div className="absolute right-3 bottom-3 flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setIsPlaying((p) => !p)}
-            aria-label={isPlaying ? 'Jeda Banner' : 'Putar Banner'}
-            className="liquid-glass-pill flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold text-white transition-transform active:scale-95"
-          >
-            {isPlaying ? (
-              <Pause className="h-3 w-3" />
-            ) : (
-              <Play className="h-3 w-3 fill-current" />
-            )}
-            <span className="hidden sm:inline">{isPlaying ? 'Jeda' : 'Putar'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowPicker((v) => !v)}
-            aria-label="Pilih Banner Profil"
-            className="liquid-glass-pill flex h-8 w-8 items-center justify-center rounded-full text-white transition-transform active:scale-95"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        )}
       </div>
 
-      {/* Expandable Banner Picker */}
-      {showPicker && (
-        <div className="liquid-glass-subtle rounded-2xl p-3.5 space-y-4">
-          {episodeChoices.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold text-white">
-                  <Film className="h-3.5 w-3.5 text-sky-400" />
-                  Klip dari Episode Anime Asli
-                </p>
-                {!isPremium && (
-                  <button
-                    type="button"
-                    onClick={onRequirePremium}
-                    className="text-[11px] font-semibold text-amber-300 hover:underline"
-                  >
-                    Aktifkan Premium
-                  </button>
-                )}
-              </div>
+      {/* Top-right Rarity Pill */}
+      <div className="absolute right-3.5 top-3">
+        <span
+          className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${rarityMeta.badgeClass}`}
+        >
+          {rarityMeta.label}
+        </span>
+      </div>
 
-              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                {episodeChoices.slice(0, 10).map((ep) => {
-                  const selected = isEpisodeBanner && bannerEpisodeSlug === ep.episodeSlug;
-                  return (
-                    <button
-                      key={ep.episodeSlug}
-                      type="button"
-                      onClick={() => {
-                        if (!isPremium) {
-                          onRequirePremium();
-                          return;
-                        }
-                        setUrlInput('');
-                        onSelectBanner({
-                          bannerId: activeItem.id,
-                          bannerRarity: 'Legend',
-                          customBannerUrl: undefined,
-                          bannerEpisodeSlug: ep.episodeSlug,
-                          bannerEpisodeTitle: `${ep.seriesName}${
-                            ep.episode ? ` Ep ${ep.episode}` : ''
-                          }`,
-                          bannerPoster: ep.poster,
-                        });
-                      }}
-                      className={`group relative w-32 shrink-0 overflow-hidden rounded-xl border p-1.5 text-left transition-all ${
-                        selected
-                          ? 'border-sky-400 bg-sky-500/20'
-                          : 'border-white/15 bg-white/[0.04] hover:bg-white/[0.08]'
-                      }`}
-                    >
-                      <div className="relative mb-1 aspect-video w-full overflow-hidden rounded-lg bg-zinc-900">
-                        <img
-                          src={ep.poster}
-                          alt={ep.seriesName}
-                          referrerPolicy="no-referrer"
-                          className={`h-full w-full object-cover ${!isPremium ? 'opacity-60' : ''}`}
-                        />
-                        {!isPremium && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/45">
-                            <Lock className="h-3.5 w-3.5 text-amber-300" />
-                          </div>
-                        )}
-                      </div>
-                      <p className="truncate text-[10px] font-bold text-white">{ep.seriesName}</p>
-                      <p className="truncate text-[9px] text-zinc-400">
-                        {ep.episode ? `Episode ${ep.episode}` : 'Putar sebagai banner'}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+      {/* Bottom-right Play/Pause button only (picker moved to Pengaturan) */}
+      <div className="absolute right-3 bottom-3">
+        <button
+          type="button"
+          onClick={() => setIsPlaying((p) => !p)}
+          aria-label={isPlaying ? 'Jeda Banner' : 'Putar Banner'}
+          className="liquid-glass-pill flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold text-white transition-transform active:scale-95"
+        >
+          {isPlaying ? (
+            <Pause className="h-3 w-3" />
+          ) : (
+            <Play className="h-3 w-3 fill-current" />
           )}
-
-          {/* Koleksi Banner Gacha (Normal / Rare / Epic / Legend) */}
-          <div className="space-y-2 border-t border-white/10 pt-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-display text-xs font-bold text-white">
-                Banner Koleksi (Normal → Legend)
-              </p>
-              {onOpenGacha && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPicker(false);
-                    onOpenGacha();
-                  }}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 hover:underline"
-                >
-                  <Sparkles className="h-3 w-3" />
-                  Buka Gacha
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {GACHA_BANNERS.map((preset) => {
-                const locked = !ownedSet.has(preset.id);
-                const selected =
-                  !isEpisodeBanner && activeItem.id === preset.id && !customBannerUrl;
-                const meta = RARITY_META[preset.rarity];
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => {
-                      if (locked) {
-                        setShowPicker(false);
-                        onOpenGacha?.();
-                        return;
-                      }
-                      setUrlInput('');
-                      onSelectBanner({
-                        bannerId: preset.id,
-                        bannerRarity: preset.rarity,
-                        customBannerUrl: undefined,
-                        bannerEpisodeSlug: undefined,
-                        bannerEpisodeTitle: undefined,
-                        bannerPoster: undefined,
-                      });
-                    }}
-                    className={`group relative overflow-hidden rounded-xl border p-2 text-left transition-all ${
-                      selected
-                        ? `${meta.cardBorderClass} bg-white/[0.1] ring-2 ring-orange-400/70`
-                        : `${meta.cardBorderClass} bg-white/[0.04] hover:bg-white/[0.08]`
-                    }`}
-                  >
-                    <div className="relative mb-1.5 aspect-video w-full overflow-hidden rounded-lg border border-white/10 bg-zinc-900">
-                      <img
-                        src={preset.imageSrc}
-                        alt={preset.name}
-                        referrerPolicy="no-referrer"
-                        className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-                          preset.filterClass
-                        } ${locked ? 'grayscale opacity-50' : ''}`}
-                      />
-                      <span
-                        className={`absolute right-1 top-1 rounded-full border px-1.5 py-0.5 text-[8px] font-bold ${meta.badgeClass}`}
-                      >
-                        {meta.label}
-                      </span>
-                      {locked && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/45">
-                          <Lock className="h-3.5 w-3.5 text-zinc-200" />
-                        </div>
-                      )}
-                    </div>
-                    <span className="block truncate text-[11px] font-bold text-white">
-                      {preset.name}
-                    </span>
-                    <p className="mt-0.5 truncate text-[10px] text-zinc-400">
-                      {locked ? 'Dapatkan di Gacha' : preset.subtitle}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <form onSubmit={handleSaveCustomUrl} className="flex items-center gap-2">
-            <input
-              type="url"
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              placeholder={
-                isPremium
-                  ? 'Tempel link video MP4/WebM anime kustom (opsional)...'
-                  : 'Banner video URL kustom tersedia khusus Premium'
-              }
-              className="liquid-glass-subtle min-h-[38px] flex-1 rounded-xl px-3 text-xs text-white placeholder-zinc-400 focus:border-orange-400/50 focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="liquid-glass-orange min-h-[38px] shrink-0 rounded-xl px-3.5 text-xs font-semibold text-white"
-            >
-              {isPremium ? 'Pasang' : 'Premium'}
-            </button>
-          </form>
-        </div>
-      )}
+          <span className="hidden sm:inline">{isPlaying ? 'Jeda' : 'Putar'}</span>
+        </button>
+      </div>
     </div>
   );
 }
+
+interface BannerSettingsPanelProps {
+  bannerId?: string;
+  customBannerUrl?: string;
+  bannerEpisodeSlug?: string;
+  episodeChoices?: HomeAnimeItem[];
+  unlockedBanners?: string[];
+  isPremium: boolean;
+  onSelectBanner: (update: BannerUpdatePayload) => void;
+  onRequirePremium: () => void;
+  onOpenGacha?: () => void;
+}
+
+export function BannerSettingsPanel({
+  bannerId = STARTER_BANNER_ID,
+  customBannerUrl,
+  bannerEpisodeSlug,
+  episodeChoices = [],
+  unlockedBanners = [STARTER_BANNER_ID],
+  isPremium,
+  onSelectBanner,
+  onRequirePremium,
+  onOpenGacha,
+}: BannerSettingsPanelProps) {
+  const [urlInput, setUrlInput] = useState(customBannerUrl || '');
+  const [savedToast, setSavedToast] = useState('');
+
+  const ownedSet = new Set([...STARTER_BANNER_IDS, ...unlockedBanners]);
+  const activeItem = getBannerItemById(bannerId);
+  const isEpisodeBanner = Boolean(isPremium && bannerEpisodeSlug);
+
+  useEffect(() => {
+    setUrlInput(customBannerUrl || '');
+  }, [customBannerUrl]);
+
+  const showSaved = (label: string) => {
+    setSavedToast(label);
+    setTimeout(() => setSavedToast(''), 2200);
+  };
+
+  const handleSaveCustomUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isPremium) {
+      onRequirePremium();
+      return;
+    }
+    const clean = urlInput.trim();
+    if (clean && !/^https?:\/\//i.test(clean)) return;
+    onSelectBanner({
+      bannerId: activeItem.id,
+      bannerRarity: activeItem.rarity,
+      customBannerUrl: clean || undefined,
+      bannerEpisodeSlug: undefined,
+      bannerEpisodeTitle: undefined,
+      bannerPoster: undefined,
+    });
+    showSaved(clean ? 'Banner video kustom dipasang' : 'Banner video kustom dihapus');
+  };
+
+  return (
+    <div className="liquid-glass rounded-3xl p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-display text-sm font-bold text-white">Ganti Banner Profil</h3>
+          <p className="text-[11px] text-zinc-400">
+            Pilih banner koleksi gacha, klip episode asli, atau link video kustom.
+          </p>
+        </div>
+        {savedToast && (
+          <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-200">
+            {savedToast}
+          </span>
+        )}
+      </div>
+
+      {episodeChoices.length > 0 && (
+        <div className="space-y-2 border-t border-white/10 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold text-white">
+              <Film className="h-3.5 w-3.5 text-sky-400" />
+              Klip dari Episode Anime Asli
+            </p>
+            {!isPremium && (
+              <button
+                type="button"
+                onClick={onRequirePremium}
+                className="text-[11px] font-semibold text-amber-300 hover:underline"
+              >
+                Premium · Rp 5.000/minggu
+              </button>
+            )}
+          </div>
+
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+            {episodeChoices.slice(0, 10).map((ep) => {
+              const selected = isEpisodeBanner && bannerEpisodeSlug === ep.episodeSlug;
+              return (
+                <button
+                  key={ep.episodeSlug}
+                  type="button"
+                  onClick={() => {
+                    if (!isPremium) {
+                      onRequirePremium();
+                      return;
+                    }
+                    setUrlInput('');
+                    onSelectBanner({
+                      bannerId: activeItem.id,
+                      bannerRarity: 'Legend',
+                      customBannerUrl: undefined,
+                      bannerEpisodeSlug: ep.episodeSlug,
+                      bannerEpisodeTitle: `${ep.seriesName}${
+                        ep.episode ? ` Ep ${ep.episode}` : ''
+                      }`,
+                      bannerPoster: ep.poster,
+                    });
+                    showSaved(`Banner dipasang: ${ep.seriesName}`);
+                  }}
+                  className={`group relative w-32 shrink-0 overflow-hidden rounded-xl border p-1.5 text-left transition-all ${
+                    selected
+                      ? 'border-sky-400 bg-sky-500/20'
+                      : 'border-white/15 bg-white/[0.04] hover:bg-white/[0.08]'
+                  }`}
+                >
+                  <div className="relative mb-1 aspect-video w-full overflow-hidden rounded-lg bg-zinc-900">
+                    <img
+                      src={ep.poster}
+                      alt={ep.seriesName}
+                      referrerPolicy="no-referrer"
+                      className={`h-full w-full object-cover ${!isPremium ? 'opacity-60' : ''}`}
+                    />
+                    {!isPremium && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+                        <Lock className="h-3.5 w-3.5 text-amber-300" />
+                      </div>
+                    )}
+                  </div>
+                  <p className="truncate text-[10px] font-bold text-white">{ep.seriesName}</p>
+                  <p className="truncate text-[9px] text-zinc-400">
+                    {ep.episode ? `Episode ${ep.episode}` : 'Putar sebagai banner'}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Koleksi Banner Gacha (Normal / Rare / Epic / Legend) */}
+      <div className="space-y-2 border-t border-white/10 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-display text-xs font-bold text-white">
+            Banner Koleksi (Normal → Legend)
+          </p>
+          {onOpenGacha && (
+            <button
+              type="button"
+              onClick={onOpenGacha}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 hover:underline"
+            >
+              <Sparkles className="h-3 w-3" />
+              Buka Gacha
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {GACHA_BANNERS.map((preset) => {
+            const locked = !ownedSet.has(preset.id);
+            const selected =
+              !isEpisodeBanner && activeItem.id === preset.id && !customBannerUrl;
+            const meta = RARITY_META[preset.rarity];
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  if (locked) {
+                    onOpenGacha?.();
+                    return;
+                  }
+                  setUrlInput('');
+                  onSelectBanner({
+                    bannerId: preset.id,
+                    bannerRarity: preset.rarity,
+                    customBannerUrl: undefined,
+                    bannerEpisodeSlug: undefined,
+                    bannerEpisodeTitle: undefined,
+                    bannerPoster: undefined,
+                  });
+                  showSaved(`Banner aktif: ${preset.name}`);
+                }}
+                className={`group relative overflow-hidden rounded-xl border p-2 text-left transition-all ${
+                  selected
+                    ? `${meta.cardBorderClass} bg-white/[0.1] ring-2 ring-orange-400/70`
+                    : `${meta.cardBorderClass} bg-white/[0.04] hover:bg-white/[0.08]`
+                }`}
+              >
+                <div className="relative mb-1.5 aspect-video w-full overflow-hidden rounded-lg border border-white/10 bg-zinc-900">
+                  {preset.id === OBITO_SHARINGAN_BANNER_ID ? (
+                    <SharinganObitoArt mode="thumb" />
+                  ) : (
+                    <img
+                      src={preset.imageSrc}
+                      alt={preset.name}
+                      referrerPolicy="no-referrer"
+                      className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                        preset.filterClass
+                      } ${locked ? 'grayscale opacity-50' : ''}`}
+                    />
+                  )}
+                  <span
+                    className={`absolute right-1 top-1 rounded-full border px-1.5 py-0.5 text-[8px] font-bold ${meta.badgeClass}`}
+                  >
+                    {meta.label}
+                  </span>
+                  {locked && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+                      <Lock className="h-3.5 w-3.5 text-zinc-200" />
+                    </div>
+                  )}
+                </div>
+                <span className="block truncate text-[11px] font-bold text-white">
+                  {preset.name}
+                </span>
+                <p className="mt-0.5 truncate text-[10px] text-zinc-400">
+                  {locked ? 'Dapatkan di Gacha' : preset.subtitle}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <form onSubmit={handleSaveCustomUrl} className="flex items-center gap-2">
+        <input
+          type="url"
+          value={urlInput}
+          onChange={(e) => setUrlInput(e.target.value)}
+          placeholder={
+            isPremium
+              ? 'Tempel link video MP4/WebM anime kustom (opsional)...'
+              : 'Banner video URL kustom khusus Premium (Rp 5.000/minggu)'
+          }
+          className="liquid-glass-subtle min-h-[38px] flex-1 rounded-xl px-3 text-xs text-white placeholder-zinc-400 focus:border-orange-400/50 focus:outline-none"
+        />
+        <button
+          type="submit"
+          className="liquid-glass-orange min-h-[38px] shrink-0 rounded-xl px-3.5 text-xs font-semibold text-white"
+        >
+          {isPremium ? 'Pasang' : 'Premium'}
+        </button>
+      </form>
+    </div>
+  );
+}
+

@@ -11,12 +11,13 @@ import {
   DUPLICATE_REFUND,
   GACHA_AVATARS,
   GACHA_BANNERS,
+  OBITO_SHARINGAN_BANNER_ID,
   POINTS_PER_WATCH_BLOCK,
   RARITY_META,
   RARITY_ORDER,
   SPIN_COST,
   STARTER_AVATAR_ID,
-  STARTER_BANNER_ID,
+  STARTER_BANNER_IDS,
   WATCH_SECONDS_PER_POINT_BLOCK,
   formatPointTimer,
   type GachaAvatarItem,
@@ -24,6 +25,7 @@ import {
   type GachaRollResult,
 } from '../lib/gacha';
 import type {RarityTier} from '../types/anime';
+import {SharinganObitoArt} from './SharinganObitoArt';
 
 interface GachaPanelProps {
   points: number;
@@ -73,7 +75,7 @@ export function GachaPanel({
     [unlockedAvatars],
   );
   const ownedBannerSet = useMemo(
-    () => new Set([STARTER_BANNER_ID, ...unlockedBanners]),
+    () => new Set([...STARTER_BANNER_IDS, ...unlockedBanners]),
     [unlockedBanners],
   );
 
@@ -197,11 +199,16 @@ export function GachaPanel({
                 rouletteItem.kind === 'avatar' ? 'rounded-full' : 'aspect-video h-14 w-24 rounded-xl'
               } ${RARITY_META[rouletteItem.item.rarity].avatarRingClass}`}
             >
-              <img
-                src={rouletteItem.item.imageSrc}
-                alt={rouletteItem.item.name}
-                className={`h-full w-full object-cover ${rouletteItem.item.filterClass}`}
-              />
+              {rouletteItem.item.id === OBITO_SHARINGAN_BANNER_ID ? (
+                <SharinganObitoArt mode="thumb" />
+              ) : (
+                <img
+                  src={rouletteItem.item.imageSrc}
+                  alt={rouletteItem.item.name}
+                  referrerPolicy="no-referrer"
+                  className={`h-full w-full object-cover ${rouletteItem.item.filterClass}`}
+                />
+              )}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
@@ -236,11 +243,16 @@ export function GachaPanel({
                     : 'aspect-video h-16 w-28 rounded-xl'
                 } ${RARITY_META[revealResult.rarity].avatarRingClass}`}
               >
-                <img
-                  src={revealResult.item.imageSrc}
-                  alt={revealResult.item.name}
-                  className={`h-full w-full object-cover ${revealResult.item.filterClass}`}
-                />
+                {revealResult.item.id === OBITO_SHARINGAN_BANNER_ID ? (
+                  <SharinganObitoArt mode="thumb" />
+                ) : (
+                  <img
+                    src={revealResult.item.imageSrc}
+                    alt={revealResult.item.name}
+                    referrerPolicy="no-referrer"
+                    className={`h-full w-full object-cover ${revealResult.item.filterClass}`}
+                  />
+                )}
               </div>
 
               <div className="min-w-0 flex-1">
@@ -374,6 +386,7 @@ export function GachaPanel({
                     <img
                       src={item.imageSrc}
                       alt={item.name}
+                      referrerPolicy="no-referrer"
                       className={`h-full w-full object-cover ${item.filterClass} ${
                         owned ? '' : 'grayscale brightness-50'
                       }`}
@@ -424,13 +437,18 @@ export function GachaPanel({
                   }`}
                 >
                   <div className="relative aspect-[16/7] w-full overflow-hidden rounded-xl bg-zinc-900">
-                    <img
-                      src={item.imageSrc}
-                      alt={item.name}
-                      className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-                        item.filterClass
-                      } ${owned ? '' : 'grayscale brightness-50'}`}
-                    />
+                    {item.id === OBITO_SHARINGAN_BANNER_ID ? (
+                      <SharinganObitoArt mode="thumb" paused={!owned} />
+                    ) : (
+                      <img
+                        src={item.imageSrc}
+                        alt={item.name}
+                        referrerPolicy="no-referrer"
+                        className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                          item.filterClass
+                        } ${owned ? '' : 'grayscale brightness-50'}`}
+                      />
+                    )}
                     <span
                       className={`absolute right-2 top-2 rounded-full border px-2 py-0.5 text-[9px] font-bold ${meta.badgeClass}`}
                     >

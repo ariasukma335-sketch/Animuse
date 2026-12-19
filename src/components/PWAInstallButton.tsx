@@ -2,8 +2,7 @@ import {useState} from 'react';
 import {Check, Copy, Download, ExternalLink, Smartphone} from 'lucide-react';
 import {usePWAInstall} from '../hooks/usePWAInstall';
 
-const APP_PUBLIC_URL =
-  'https://ais-pre-cfl4wro6xlaapey2ohfyso-951118635481.asia-east1.run.app';
+const APP_PUBLIC_URL = 'https://wajikanime-stream.ai.studio';
 const PWABUILDER_URL = `https://www.pwabuilder.com/reportcard?site=${encodeURIComponent(APP_PUBLIC_URL)}`;
 
 function buildLauncherHtml(targetUrl: string): string {
@@ -14,7 +13,7 @@ function buildLauncherHtml(targetUrl: string): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Animuse — Launcher Aplikasi</title>
+  <title>KuraStream — Launcher Aplikasi</title>
   <meta name="theme-color" content="#07070B" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -91,14 +90,14 @@ function buildLauncherHtml(targetUrl: string): string {
 </head>
 <body>
   <main class="card">
-    <div class="logo">A</div>
-    <h1>Animuse</h1>
-    <p>File peluncur cepat untuk membuka aplikasi streaming anime Animuse di HP atau komputer.</p>
-    <a class="btn btn-primary" href="${safeTarget}">Buka Animuse Sekarang</a>
+    <div class="logo">K</div>
+    <h1>KuraStream</h1>
+    <p>File peluncur cepat untuk membuka aplikasi streaming anime KuraStream di HP atau komputer.</p>
+    <a class="btn btn-primary" href="${safeTarget}">Buka KuraStream Sekarang</a>
     <a class="btn btn-secondary" href="${safePwaUrl}" target="_blank" rel="noopener noreferrer">Buat File .APK di PWABuilder</a>
     <div class="note">
       <strong>Cara pasang seperti aplikasi di HP Android:</strong><br/>
-      1. Buka Animuse lewat tombol di atas di Chrome.<br/>
+      1. Buka KuraStream lewat tombol di atas di Chrome.<br/>
       2. Ketuk menu <strong>&#8942;</strong> di pojok kanan atas.<br/>
       3. Pilih <strong>Instal aplikasi / Tambahkan ke layar utama</strong>.
     </div>
@@ -121,7 +120,7 @@ export function PWAInstallButton() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Animuse.html';
+      a.download = 'KuraStream.html';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -163,12 +162,12 @@ export function PWAInstallButton() {
           </div>
           <div className="min-w-0">
             <p className="font-display text-sm font-bold text-white">
-              {isInstalled ? 'Animuse Sudah Terpasang' : 'Pasang di HP / Unduh Launcher HTML'}
+              {isInstalled ? 'KuraStream Sudah Terpasang' : 'Pasang di HP / Unduh Launcher HTML'}
             </p>
             <p className="text-xs text-zinc-300">
               {isInstalled
                 ? 'Aplikasi sudah berjalan dalam mode layar penuh.'
-                : 'Unduh file Animuse.html langsung dari sini atau instal lewat browser.'}
+                : 'Unduh file KuraStream.html langsung dari sini atau instal lewat browser.'}
             </p>
           </div>
         </div>
@@ -213,7 +212,7 @@ export function PWAInstallButton() {
             ) : (
               <>
                 Tombol <strong className="text-white">Unduh HTML</strong> membuat file{' '}
-                <strong className="text-white">Animuse.html</strong> langsung di perangkatmu tanpa
+                <strong className="text-white">KuraStream.html</strong> langsung di perangkatmu tanpa
                 bergantung pada link server. Untuk file <strong className="text-white">.apk</strong>{' '}
                 Android, pastikan aplikasi sudah dipublikasikan dulu lalu buka{' '}
                 <strong className="text-sky-300">PWABuilder</strong>.

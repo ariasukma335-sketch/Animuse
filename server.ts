@@ -53,6 +53,10 @@ const SEARCH_ALIASES: Record<string, string[]> = {
   'dandadan': ['dandadan'],
   'mushoku tensei': ['mushoku tensei'],
   'overlord': ['overlord'],
+  'chii fuyo': ['tsuihou sareta cheat fuyo', 'cheat fuyo', 'chii fuyo'],
+  'cheat granting mage': ['tsuihou sareta cheat fuyo', 'cheat fuyo', 'chii fuyo'],
+  'blue box': ['ao no hako', 'blue box'],
+  'reincarnated as a sword': ['tensei shitara ken deshita'],
 };
 
 interface CacheEntry<T> {
@@ -913,28 +917,39 @@ async function fetchSamehadakuLiServers(
   if (fresh) return fresh;
 
   try {
-    const searchQuery = cleanTitle
-      .replace(/["'“”\[\]]/g, ' ')
-      .replace(/\b(2nd|3rd|\d+th)\s+season\b/gi, '')
-      .replace(/\bseason\s+\d+\b/gi, '')
-      .trim();
-    const searchHtml = await fetchText(
-      `${SAMEHADAKU_LI_ORIGIN}/?s=${encodeURIComponent(searchQuery || cleanTitle)}`,
-      SAMEHADAKU_LI_ORIGIN,
-      9000,
-    );
-    const hits = Array.from(
-      searchHtml.matchAll(/href="(https?:\/\/samehadaku\.li\/anime\/([^"/]+)\/)"[^>]*title="([^"]+)"/gi),
-    ).map((m) => ({
-      url: m[1],
-      title: decodeHtmlEntities(m[3]),
-    }));
-    if (hits.length === 0) return [];
+    const candidates = buildTitleSearchCandidates(seriesName);
+    let bestHit: { url: string; title: string; score: number } | null = null;
+    for (const candidate of candidates) {
+      const searchQuery = candidate
+        .replace(/["'“”\[\]]/g, ' ')
+        .replace(/\b(2nd|3rd|\d+th)\s+season\b/gi, '')
+        .replace(/\bseason\s+\d+\b/gi, '')
+        .trim();
+      if (!searchQuery) continue;
+      const searchHtml = await fetchText(
+        `${SAMEHADAKU_LI_ORIGIN}/?s=${encodeURIComponent(searchQuery)}`,
+        SAMEHADAKU_LI_ORIGIN,
+        9000,
+      );
+      const hits = Array.from(
+        searchHtml.matchAll(/href="(https?:\/\/samehadaku\.li\/anime\/([^"/]+)\/)"[^>]*title="([^"]+)"/gi),
+      ).map((m) => ({
+        url: m[1],
+        title: decodeHtmlEntities(m[3]),
+      }));
+      for (const hit of hits) {
+        const s = Math.max(
+          ...candidates.map((c) => scoreTitleMatch(c, hit.title)),
+        );
+        if (!bestHit || s > bestHit.score) {
+          bestHit = { ...hit, score: s };
+        }
+      }
+      if (bestHit && bestHit.score >= 70) break;
+    }
+    if (!bestHit || bestHit.score < 20) return [];
 
-    hits.sort((a, b) => scoreTitleMatch(cleanTitle, b.title) - scoreTitleMatch(cleanTitle, a.title));
-    if (scoreTitleMatch(cleanTitle, hits[0].title) < 20) return [];
-
-    const detailHtml = await fetchText(hits[0].url, SAMEHADAKU_LI_ORIGIN, 9000);
+    const detailHtml = await fetchText(bestHit.url, SAMEHADAKU_LI_ORIGIN, 9000);
     const epLinks = Array.from(
       new Set(
         Array.from(detailHtml.matchAll(/href="(https?:\/\/samehadaku\.li\/[^"]*episode[^"]*\/)"/gi)).map(
@@ -946,7 +961,7 @@ async function fetchSamehadakuLiServers(
     const matchedEp = isEnd ? epLinks[0] : epLinks.find((u) => epPattern.test(u));
     if (!matchedEp) return [];
 
-    const epHtml = await fetchText(matchedEp, hits[0].url, 9000);
+    const epHtml = await fetchText(matchedEp, bestHit.url, 9000);
     const opts = Array.from(epHtml.matchAll(/<option[^>]+value="([^"]+)"[^>]*>([\s\S]*?)<\/option>/gi));
     const seen = new Set<string>();
     const tasks: Array<Promise<ResolvedServer | null>> = [];
@@ -1292,12 +1307,73 @@ function prioritizeAndFilterServers(servers: ResolvedServer[]): ResolvedServer[]
     return 10;
   };
 
-  return pool.sort((a, b) => {
+  const sorted = pool.sort((a, b) => {
     const rDiff = rank(a) - rank(b);
     if (rDiff !== 0) return rDiff;
     const qRank = (q: string) => (q.includes('720') ? 0 : q.includes('1080') ? 1 : 2);
     return qRank(a.quality) - qRank(b.quality);
   });
+
+  // Never trap an episode with only Direct MP4 when an original Blogger iframe source is available
+  const hasNonMp4 = sorted.some((s) => s.type !== 'mp4');
+  if (!hasNonMp4 && sorted.length > 0) {
+    const extraIframes: ResolvedServer[] = [];
+    for (const s of sorted) {
+      if (s.rawUrl && /blogger\.com\/video\.g/i.test(s.rawUrl) && !seen.has(s.rawUrl)) {
+        seen.add(s.rawUrl);
+        extraIframes.push({
+          id: `${s.id}-iframe-bak`,
+          label: `${s.label.replace(/\s*\(Direct MP4\)/i, '')} (Iframe)`,
+          quality: s.quality || 'HD',
+          url: s.rawUrl,
+          type: 'iframe',
+        });
+      }
+    }
+    if (extraIframes.length > 0) {
+      return [...sorted, ...extraIframes];
+    }
+  }
+
+  return sorted;
+}
+
+function buildTitleSearchCandidates(seriesName: string): string[] {
+  const candidates: string[] = [];
+  const push = (val: string) => {
+    const cleaned = val
+      .replace(/\s+Subtitle Indonesia.*$/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned || cleaned.length < 3) return;
+    if (!candidates.some((c) => c.toLowerCase() === cleaned.toLowerCase())) {
+      candidates.push(cleaned);
+    }
+  };
+
+  const mainTitle = seriesName.replace(/\s*\([^)]*\)\s*/g, ' ');
+  push(mainTitle);
+
+  for (const m of seriesName.matchAll(/\(([^)]{3,60})\)/g)) {
+    const inner = m[1].trim();
+    if (!/^(tv|ova|ona|movie|special|sub indo|bd)$/i.test(inner)) {
+      push(inner);
+    }
+  }
+
+  const beforeColon = mainTitle.split(':')[0]?.trim();
+  if (beforeColon && beforeColon.length >= 4 && beforeColon !== mainTitle.trim()) {
+    push(beforeColon);
+  }
+
+  const lowerAll = seriesName.toLowerCase();
+  for (const [alias, targets] of Object.entries(SEARCH_ALIASES)) {
+    if (lowerAll.includes(alias)) {
+      for (const target of targets) push(target);
+    }
+  }
+
+  return candidates.slice(0, 6);
 }
 
 function normalizeMatchText(text: string): string {
@@ -1350,10 +1426,8 @@ async function fetchSamehadakuServers(
   seriesName: string,
   episodeNumber: string,
 ): Promise<ResolvedServer[]> {
-  const cleanTitle = seriesName
-    .replace(/\s*\([^)]*\)\s*/g, ' ')
-    .replace(/\s+Subtitle Indonesia.*$/i, '')
-    .trim();
+  const candidates = buildTitleSearchCandidates(seriesName);
+  const cleanTitle = candidates[0] || '';
   if (!cleanTitle) return [];
 
   const epNumClean =
@@ -1364,35 +1438,67 @@ async function fetchSamehadakuServers(
 
   try {
     const catalogList = await getSamehadakuCatalogList();
-    const targetCanon = canonicalTitleKey(cleanTitle);
-    const catalogHit = catalogList.find((a) => canonicalTitleKey(a.title) === targetCanon);
+    let bestAnimeUrl = '';
 
-    let bestAnimeUrl = catalogHit ? catalogHit.href : '';
+    // 1. Exact canonical match across all title candidates (including parenthesized aliases)
+    for (const cand of candidates) {
+      const targetCanon = canonicalTitleKey(cand);
+      const exactHit = catalogList.find((a) => canonicalTitleKey(a.title) === targetCanon);
+      if (exactHit) {
+        bestAnimeUrl = exactHit.href;
+        break;
+      }
+    }
 
+    // 2. High-confidence scored catalog match (handles e.g. "Chii Fuyo" -> "Tsuihou sareta Cheat Fuyo Majutsushi")
+    if (!bestAnimeUrl && catalogList.length > 0) {
+      let bestScore = 0;
+      let bestHit: {href: string; title: string} | null = null;
+      for (const item of catalogList) {
+        for (const cand of candidates) {
+          const s = scoreTitleMatch(cand, item.title);
+          if (s > bestScore) {
+            bestScore = s;
+            bestHit = item;
+          }
+        }
+      }
+      if (bestHit && bestScore >= 70) {
+        bestAnimeUrl = bestHit.href;
+      }
+    }
+
+    // 3. Upstream search fallback across candidates
     if (!bestAnimeUrl) {
-      const searchQuery = cleanTitle
-        .replace(/["'“”\[\]]/g, ' ')
-        .replace(/\b(2nd|3rd|\d+th)\s+season\b/gi, '')
-        .replace(/\bseason\s+\d+\b/gi, '')
-        .trim();
-      const searchHtml = await fetchText(
-        `${SAMEHADAKU_ORIGIN}/?s=${encodeURIComponent(searchQuery || cleanTitle)}`,
-        SAMEHADAKU_ORIGIN,
-        9000,
-      );
+      for (const cand of candidates.slice(0, 3)) {
+        const searchQuery = cand
+          .replace(/["'“”\[\]]/g, ' ')
+          .replace(/\b(2nd|3rd|\d+th)\s+season\b/gi, '')
+          .replace(/\bseason\s+\d+\b/gi, '')
+          .trim();
+        const searchHtml = await fetchText(
+          `${SAMEHADAKU_ORIGIN}/?s=${encodeURIComponent(searchQuery || cand)}`,
+          SAMEHADAKU_ORIGIN,
+          9000,
+        ).catch(() => '');
+        if (!searchHtml) continue;
 
-      const animeHits = Array.from(
-        searchHtml.matchAll(/href="(https?:\/\/[^"]*samehadaku\.[^/"]+\/anime\/([^"/]+)\/)"[^>]*title="([^"]+)"/gi),
-      ).map((m) => ({
-        url: toSamehadakuFetchUrl(m[1]),
-        slug: m[2],
-        title: decodeHtmlEntities(m[3]),
-      }));
+        const animeHits = Array.from(
+          searchHtml.matchAll(/href="(https?:\/\/[^"]*samehadaku\.[^/"]+\/anime\/([^"/]+)\/)"[^>]*title="([^"]+)"/gi),
+        ).map((m) => ({
+          url: toSamehadakuFetchUrl(m[1]),
+          slug: m[2],
+          title: decodeHtmlEntities(m[3]),
+        }));
+        if (animeHits.length === 0) continue;
 
-      if (animeHits.length === 0) return [];
-
-      animeHits.sort((a, b) => scoreTitleMatch(cleanTitle, b.title) - scoreTitleMatch(cleanTitle, a.title));
-      bestAnimeUrl = animeHits[0].url;
+        animeHits.sort((a, b) => scoreTitleMatch(cand, b.title) - scoreTitleMatch(cand, a.title));
+        if (scoreTitleMatch(cand, animeHits[0].title) >= 40) {
+          bestAnimeUrl = animeHits[0].url;
+          break;
+        }
+      }
+      if (!bestAnimeUrl) return [];
     }
 
     const detailHtml = await fetchText(bestAnimeUrl, SAMEHADAKU_ORIGIN, 9000);
@@ -1627,10 +1733,8 @@ async function fetchAnimeIndoServersByTitle(
   seriesName: string,
   episodeNumber: string,
 ): Promise<ResolvedServer[]> {
-  const cleanTitle = seriesName
-    .replace(/\s*\([^)]*\)\s*/g, ' ')
-    .replace(/\s+Subtitle Indonesia.*$/i, '')
-    .trim();
+  const candidates = buildTitleSearchCandidates(seriesName);
+  const cleanTitle = candidates[0] || '';
   if (!cleanTitle) return [];
 
   const isEnd = /^end$/i.test(String(episodeNumber).trim());
@@ -1641,21 +1745,27 @@ async function fetchAnimeIndoServersByTitle(
   if (fresh) return fresh;
 
   try {
-    const searchQuery = cleanTitle
-      .replace(/\b(s\d+|season\s+\d+|part\s+\d+)\b/gi, '')
-      .trim();
-    const html = await fetchText(
-      `${ANIMEINDO_ORIGIN}/search/${encodeURIComponent(searchQuery || cleanTitle)}/`,
-      ANIMEINDO_ORIGIN,
-      8000,
-    );
-    const cards = parseAnimeIndoTableCards(html);
-    if (cards.length === 0) return [];
+    let best: {slug: string; title: string} | null = null;
+    for (const cand of candidates.slice(0, 4)) {
+      const searchQuery = cand
+        .replace(/\b(s\d+|season\s+\d+|part\s+\d+)\b/gi, '')
+        .trim();
+      const html = await fetchText(
+        `${ANIMEINDO_ORIGIN}/search/${encodeURIComponent(searchQuery || cand)}/`,
+        ANIMEINDO_ORIGIN,
+        8000,
+      ).catch(() => '');
+      if (!html) continue;
+      const cards = parseAnimeIndoTableCards(html);
+      if (cards.length === 0) continue;
 
-    cards.sort((a, b) => scoreTitleMatch(cleanTitle, b.title) - scoreTitleMatch(cleanTitle, a.title));
-
-    const best = cards[0];
-    if (scoreTitleMatch(cleanTitle, best.title) < 20) return [];
+      cards.sort((a, b) => scoreTitleMatch(cand, b.title) - scoreTitleMatch(cand, a.title));
+      if (scoreTitleMatch(cand, cards[0].title) >= 40) {
+        best = cards[0];
+        break;
+      }
+    }
+    if (!best) return [];
     const detail = (await fetchAnimeIndoDetail(best.slug.replace(/^ai--/, ''), true)) as {
       episodeList?: Array<{episode: string; href: string}>;
     } | null;
@@ -2742,8 +2852,7 @@ async function startServer() {
     }
   });
 
-  const ANIMUSE_PUBLIC_URL =
-    'https://ais-pre-cfl4wro6xlaapey2ohfyso-951118635481.asia-east1.run.app';
+  const ANIMUSE_PUBLIC_URL = 'https://wajikanime-stream.ai.studio';
   const ANIMUSE_PWABUILDER_URL = `https://www.pwabuilder.com/reportcard?site=${encodeURIComponent(ANIMUSE_PUBLIC_URL)}`;
 
   app.get('/api/download-launcher', (_req, res) => {
@@ -2752,7 +2861,7 @@ async function startServer() {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Animuse — Launcher Aplikasi</title>
+  <title>KuraStream — Launcher Aplikasi</title>
   <meta name="theme-color" content="#07070B" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -2831,14 +2940,14 @@ async function startServer() {
 </head>
 <body>
   <main class="card">
-    <div class="logo">A</div>
-    <h1>Animuse</h1>
-    <p>File peluncur cepat untuk membuka aplikasi streaming anime Animuse di HP atau komputer.</p>
-    <a class="btn btn-primary" href="${ANIMUSE_PUBLIC_URL}">Buka Animuse Sekarang</a>
+    <div class="logo">K</div>
+    <h1>KuraStream</h1>
+    <p>File peluncur cepat untuk membuka aplikasi streaming anime KuraStream di HP atau komputer.</p>
+    <a class="btn btn-primary" href="${ANIMUSE_PUBLIC_URL}">Buka KuraStream Sekarang</a>
     <a class="btn btn-secondary" href="${ANIMUSE_PWABUILDER_URL}" target="_blank" rel="noopener noreferrer">Buat File .APK di PWABuilder</a>
     <div class="note">
       <strong>Cara pasang seperti aplikasi di HP Android:</strong><br/>
-      1. Buka Animuse lewat tombol di atas di Chrome.<br/>
+      1. Buka KuraStream lewat tombol di atas di Chrome.<br/>
       2. Ketuk menu <strong>&#8942;</strong> di pojok kanan atas.<br/>
       3. Pilih <strong>Instal aplikasi / Tambahkan ke layar utama</strong>.
     </div>
@@ -2846,7 +2955,7 @@ async function startServer() {
 </body>
 </html>`;
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="Animuse.html"');
+    res.setHeader('Content-Disposition', 'attachment; filename="KuraStream.html"');
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).send(html);
   });
@@ -2867,7 +2976,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Animuse server running on http://0.0.0.0:${PORT}`);
+    console.log(`KuraStream server running on http://0.0.0.0:${PORT}`);
   });
 }
 

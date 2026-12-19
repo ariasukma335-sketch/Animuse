@@ -102,7 +102,7 @@ export function MinigameModal({open, onClose}: MinigameModalProps) {
             </div>
             <div>
               <h3 className="font-display text-base font-bold text-white">Minigame Tic-Tac-Toe</h3>
-              <p className="text-xs text-zinc-400">Kamu (X) vs Bot Animuse (O)</p>
+              <p className="text-xs text-zinc-400">Kamu (X) vs Bot KuraStream (O)</p>
             </div>
           </div>
           <button

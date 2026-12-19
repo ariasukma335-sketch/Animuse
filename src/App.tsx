@@ -3,6 +3,7 @@ import {AuthModal} from './components/AuthModal';
 import {FloatingBottomNav} from './components/FloatingBottomNav';
 import {MinigameModal} from './components/MinigameModal';
 import {NotificationSheet} from './components/NotificationSheet';
+import {PremiumModal} from './components/PremiumModal';
 import {TopHeader} from './components/TopHeader';
 import {useAppStore} from './hooks/useAppStore';
 import {fetchHomeFeed, fetchSchedule} from './lib/api';
@@ -27,6 +28,7 @@ export default function App() {
 
   const [showMinigame, setShowMinigame] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
 
   const store = useAppStore();
 
@@ -131,6 +133,7 @@ export default function App() {
             levelInfo={store.levelInfo}
             myCommentCount={store.myCommentCount}
             isAuthenticated={store.isAuthenticated}
+            isAdmin={store.isAdmin}
             bookmarks={store.bookmarks}
             history={store.history}
             episodeChoices={[...popularToday, ...latestRelease].slice(0, 12)}
@@ -138,7 +141,7 @@ export default function App() {
             onUpdateBanner={store.updateProfileBanner}
             onUpdateAvatar={store.updateProfileAvatar}
             onSpinGacha={store.spinGacha}
-            onTogglePremium={store.togglePremium}
+            onOpenPremiumModal={() => setShowPremiumModal(true)}
             onOpenAuth={store.openAuthModal}
             onSignOut={() => void store.signOutUser()}
             onNavigate={navigate}
@@ -204,7 +207,8 @@ export default function App() {
             onToggleBookmark={store.toggleBookmark}
             onSetEpisodeBanner={(ep) => {
               if (!store.profile.isPremium) {
-                store.togglePremium();
+                setShowPremiumModal(true);
+                return;
               }
               store.updateProfileBanner({
                 bannerId: store.profile.bannerId || 'legend-galaxy',
@@ -240,6 +244,14 @@ export default function App() {
       <AuthModal
         open={store.authModalOpen}
         onClose={store.closeAuthModal}
+      />
+
+      <PremiumModal
+        open={showPremiumModal}
+        isAuthenticated={store.isAuthenticated}
+        profile={store.profile}
+        onOpenAuth={store.openAuthModal}
+        onClose={() => setShowPremiumModal(false)}
       />
     </div>
   );

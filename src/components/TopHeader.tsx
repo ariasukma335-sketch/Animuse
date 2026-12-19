@@ -27,7 +27,7 @@ export function TopHeader({
   onOpenNotifications,
   onOpenAuth,
 }: TopHeaderProps) {
-  const initial = profile.name.trim().charAt(0).toUpperCase() || 'A';
+  const initial = profile.name.trim().charAt(0).toUpperCase() || 'K';
   const avatarSrc = resolveAvatarSrc({
     avatarId: profile.avatarId,
     avatarUrl: profile.avatarUrl,
@@ -41,7 +41,7 @@ export function TopHeader({
   const avatarRingClass = RARITY_META[avatarRarity].avatarRingClass;
 
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-white/[0.14] bg-[#0B0B10]/60 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]">
+    <header className="sticky top-0 z-30 h-14 border-b border-white/[0.14] bg-[#0B0B10]/90 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]">
       <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         {/* Zone 1: Brand */}
         <button
@@ -68,7 +68,7 @@ export function TopHeader({
             )}
           </span>
           <span className="font-display text-base font-bold tracking-tight text-white">
-            Animuse
+            KuraStream
           </span>
           {profile.isPremium && <VerifiedBadge size="sm" />}
         </button>

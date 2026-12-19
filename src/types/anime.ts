@@ -162,6 +162,7 @@ export interface UserProfile {
   memberId: string;
   watchSeconds: number;
   isPremium: boolean;
+  premiumUntil?: number;
   bannerId?: string;
   bannerRarity?: RarityTier;
   customBannerUrl?: string;
@@ -175,6 +176,22 @@ export interface UserProfile {
   pointWatchSeconds?: number;
   unlockedAvatars?: string[];
   unlockedBanners?: string[];
+}
+
+export interface PaymentOrder {
+  id: string;
+  uid: string;
+  memberId: string;
+  userName: string;
+  amount: number;
+  durationDays: number;
+  method: 'dana';
+  targetNumber: string;
+  senderName: string;
+  referenceCode?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  approvedUntil?: number;
+  createdAtMs: number;
 }
 
 export interface RankTierInfo {

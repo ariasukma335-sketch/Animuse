@@ -15,8 +15,8 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
         manifest: {
           id: '/',
-          name: 'Animuse — Streaming Anime Sub Indo',
-          short_name: 'Animuse',
+          name: 'KuraStream — Streaming Anime Sub Indo',
+          short_name: 'KuraStream',
           description:
             'Platform streaming anime subtitle Indonesia dengan rank Warrior–Immortal, banner episode bergerak, dan komunitas real.',
           theme_color: '#07070B',

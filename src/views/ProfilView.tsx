@@ -15,15 +15,21 @@ import {
   LogIn,
   LogOut,
   Search,
+  Settings,
   Shield,
   Sparkles,
   Trophy,
   Upload,
 } from 'lucide-react';
+import {AdminPaymentPanel} from '../components/AdminPaymentPanel';
 import {AnimePoster} from '../components/AnimePoster';
 import {GachaPanel} from '../components/GachaPanel';
 import {PWAInstallButton} from '../components/PWAInstallButton';
-import {ProfileBanner, type BannerUpdatePayload} from '../components/ProfileBanner';
+import {
+  BannerSettingsPanel,
+  ProfileBanner,
+  type BannerUpdatePayload,
+} from '../components/ProfileBanner';
 import {VerifiedBadge} from '../components/VerifiedBadge';
 import {RANK_TIERS, formatWatchDuration} from '../hooks/useAppStore';
 import {resolveAvatarFilterClass, resolveAvatarSrc} from '../lib/avatars';
@@ -42,6 +48,7 @@ import {
   type GachaBannerItem,
   type GachaRollResult,
 } from '../lib/gacha';
+import {DANA_NUMBER, formatShortDate} from '../lib/paymentConfig';
 import type {
   ActiveRoute,
   HomeAnimeItem,
@@ -58,6 +65,7 @@ interface ProfilViewProps {
   levelInfo: LevelProgress;
   myCommentCount: number;
   isAuthenticated: boolean;
+  isAdmin?: boolean;
   bookmarks: SavedAnime[];
   history: WatchHistoryItem[];
   episodeChoices: HomeAnimeItem[];
@@ -70,7 +78,7 @@ interface ProfilViewProps {
     localAvatarDataUrl?: string;
   }) => void;
   onSpinGacha: () => GachaRollResult | null;
-  onTogglePremium: () => void;
+  onOpenPremiumModal: () => void;
   onOpenAuth: () => void;
   onSignOut: () => void;
   onNavigate: (route: ActiveRoute) => void;
@@ -83,6 +91,7 @@ export function ProfilView({
   levelInfo,
   myCommentCount,
   isAuthenticated,
+  isAdmin = false,
   bookmarks,
   history,
   episodeChoices,
@@ -90,7 +99,7 @@ export function ProfilView({
   onUpdateBanner,
   onUpdateAvatar,
   onSpinGacha,
-  onTogglePremium,
+  onOpenPremiumModal,
   onOpenAuth,
   onSignOut,
   onNavigate,
@@ -104,6 +113,20 @@ export function ProfilView({
   const [avatarUrlInput, setAvatarUrlInput] = useState(profile.avatarUrl || '');
   const [avatarBroken, setAvatarBroken] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const settingsRef = useRef<HTMLDivElement | null>(null);
+  const avatarSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const openSettings = (focusAvatar = false) => {
+    setActiveSubTab('profil');
+    if (focusAvatar) {
+      setAvatarUrlInput(profile.avatarUrl || '');
+      setShowAvatarPicker(true);
+    }
+    requestAnimationFrame(() => {
+      const target = focusAvatar ? avatarSectionRef.current : settingsRef.current;
+      target?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+  };
 
   const ownedAvatars = new Set([STARTER_AVATAR_ID, ...(profile.unlockedAvatars || [])]);
   const ownedBanners = profile.unlockedBanners || [STARTER_BANNER_ID];
@@ -240,14 +263,7 @@ export function ProfilView({
         bannerEpisodeSlug={profile.bannerEpisodeSlug}
         bannerEpisodeTitle={profile.bannerEpisodeTitle}
         bannerPoster={profile.bannerPoster}
-        episodeChoices={episodeChoices}
-        unlockedBanners={ownedBanners}
         isPremium={profile.isPremium}
-        onSelectBanner={onUpdateBanner}
-        onRequirePremium={() => {
-          if (!profile.isPremium) onTogglePremium();
-        }}
-        onOpenGacha={() => setActiveSubTab('gacha')}
       />
 
       {/* Overlapping Circular Avatar with Rarity Frame + Centered Identity */}
@@ -255,11 +271,8 @@ export function ProfilView({
         <div className="relative">
           <button
             type="button"
-            onClick={() => {
-              setAvatarUrlInput(profile.avatarUrl || '');
-              setShowAvatarPicker((v) => !v);
-            }}
-            aria-label="Ganti Foto Profil"
+            onClick={() => openSettings(true)}
+            aria-label="Ganti Foto Profil di Pengaturan"
             className={`flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-[#07070B] font-display text-3xl font-extrabold text-white transition-transform hover:scale-105 active:scale-95 ${avatarRarityMeta.avatarRingClass} ${
               profile.isPremium
                 ? 'bg-gradient-to-br from-sky-400 via-purple-500 to-pink-500'
@@ -288,11 +301,8 @@ export function ProfilView({
 
           <button
             type="button"
-            onClick={() => {
-              setAvatarUrlInput(profile.avatarUrl || '');
-              setShowAvatarPicker((v) => !v);
-            }}
-            aria-label="Ubah Foto Profil"
+            onClick={() => openSettings(true)}
+            aria-label="Ubah Foto Profil di Pengaturan"
             className="liquid-glass-pill absolute bottom-0 -right-1 flex h-7 w-7 items-center justify-center rounded-full text-white"
           >
             <Camera className="h-3.5 w-3.5" />
@@ -356,128 +366,31 @@ export function ProfilView({
             <span className="font-mono text-[11px] text-zinc-400">@{profile.username}</span>
           )}
         </div>
-      </div>
+        {/* Quick Action Buttons: Pengaturan & Premium */}
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => openSettings(false)}
+            className="liquid-glass-subtle inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-4 text-xs font-bold text-white transition-colors hover:bg-white/[0.14]"
+          >
+            <Settings className="h-3.5 w-3.5 text-sky-300" />
+            Pengaturan
+          </button>
 
-      {/* Expandable Avatar Picker */}
-      {showAvatarPicker && (
-        <div className="liquid-glass rounded-3xl p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="font-display text-xs font-bold text-white">Ganti Foto Profil</p>
-            <button
-              type="button"
-              onClick={() => {
-                setAvatarBroken(false);
-                onUpdateAvatar({
-                  avatarId: '',
-                  avatarUrl: '',
-                  avatarRarity: 'Normal',
-                  localAvatarDataUrl: '',
-                });
-                setShowAvatarPicker(false);
-              }}
-              className="text-[11px] font-semibold text-zinc-400 hover:text-white"
-            >
-              Reset ke Inisial
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {GACHA_AVATARS.map((preset) => {
-              const owned = ownedAvatars.has(preset.id);
-              const selected =
-                !localAvatarDataUrl && !profile.avatarUrl && profile.avatarId === preset.id;
-              const meta = RARITY_META[preset.rarity];
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => {
-                    if (!owned) {
-                      setShowAvatarPicker(false);
-                      setActiveSubTab('gacha');
-                      return;
-                    }
-                    handleEquipGachaAvatar(preset);
-                    setShowAvatarPicker(false);
-                  }}
-                  className={`relative flex flex-col items-center gap-1 rounded-2xl border p-2.5 transition-all ${
-                    selected
-                      ? `${meta.cardBorderClass} bg-white/[0.12] ring-2 ring-orange-400/70`
-                      : `${meta.cardBorderClass} bg-white/[0.04] hover:bg-white/[0.08]`
-                  }`}
-                >
-                  <span
-                    className={`absolute right-1.5 top-1.5 rounded-full border px-1.5 py-0.5 text-[8px] font-bold ${meta.badgeClass}`}
-                  >
-                    {meta.label}
-                  </span>
-                  <div
-                    className={`relative mt-2 h-12 w-12 overflow-hidden rounded-full ${
-                      owned ? meta.avatarRingClass : 'ring-1 ring-white/10'
-                    }`}
-                  >
-                    <img
-                      src={preset.imageSrc}
-                      alt={preset.name}
-                      className={`h-full w-full object-cover ${preset.filterClass} ${
-                        owned ? '' : 'grayscale opacity-50'
-                      }`}
-                    />
-                    {!owned && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/45">
-                        <Lock className="h-3.5 w-3.5 text-zinc-200" />
-                      </div>
-                    )}
-                  </div>
-                  <span className="truncate max-w-full text-[11px] font-semibold text-zinc-100">
-                    {preset.name}
-                  </span>
-                  {!owned && (
-                    <span className="text-[9px] text-amber-300">Buka di Gacha</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleLocalFileChange}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="liquid-glass-subtle inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-white hover:bg-white/[0.12]"
-            >
-              <Upload className="h-3.5 w-3.5 text-orange-300" />
-              Pilih Foto dari Galeri
-            </button>
-            <span className="text-[10px] text-zinc-400">
-              Gunakan link HTTPS di bawah agar foto kustom tampil di komentar publik.
-            </span>
-          </div>
-
-          <form onSubmit={handleAvatarUrlSubmit} className="flex items-center gap-2">
-            <input
-              type="url"
-              value={avatarUrlInput}
-              onChange={(e) => setAvatarUrlInput(e.target.value)}
-              placeholder="Atau tempel link gambar HTTPS (contoh: https://...)"
-              className="liquid-glass-subtle min-h-[38px] flex-1 rounded-xl px-3 text-xs text-white placeholder-zinc-400 focus:border-sky-400/50 focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="liquid-glass-orange min-h-[38px] shrink-0 rounded-xl px-3.5 text-xs font-semibold text-white"
-            >
-              Simpan
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={onOpenPremiumModal}
+            className={
+              profile.isPremium
+                ? 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-amber-300/45 bg-amber-400/20 px-4 text-xs font-bold text-amber-100'
+                : 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-amber-400 px-4 text-xs font-extrabold text-zinc-950 transition-colors hover:bg-amber-300'
+            }
+          >
+            <Crown className="h-3.5 w-3.5" />
+            {profile.isPremium ? 'VIP Aktif' : 'Premium · Rp 5rb/mgg'}
+          </button>
         </div>
-      )}
+      </div>
 
       {/* 4-Column Stats Row — matching reference video */}
       <div className="liquid-glass-subtle grid grid-cols-4 gap-2 rounded-2xl px-2 py-3.5 text-center tabular-nums">
@@ -529,24 +442,25 @@ export function ProfilView({
         </button>
       </div>
 
-      {/* Clean Underlined Sub-Tabs matching reference screenshot */}
-      <div className="flex items-center border-b border-white/[0.1]">
+      {/* Clean Underlined Sub-Tabs */}
+      <div ref={settingsRef} className="flex items-center border-b border-white/[0.1] scroll-mt-16">
         {[
-          {id: 'gacha' as const, label: 'Gacha'},
-          {id: 'koleksi' as const, label: 'Favorit & Riwayat'},
-          {id: 'profil' as const, label: 'Rank & Akun'},
-        ].map((tab) => {
-          const active = activeSubTab === tab.id;
+          {id: 'gacha' as const, label: 'Gacha', Icon: Sparkles},
+          {id: 'koleksi' as const, label: 'Favorit', Icon: Bookmark},
+          {id: 'profil' as const, label: 'Pengaturan', Icon: Settings},
+        ].map(({id, label, Icon}) => {
+          const active = activeSubTab === id;
           return (
             <button
-              key={tab.id}
+              key={id}
               type="button"
-              onClick={() => setActiveSubTab(tab.id)}
-              className={`relative flex-1 py-3 text-xs sm:text-sm font-bold transition-colors ${
+              onClick={() => setActiveSubTab(id)}
+              className={`relative flex flex-1 items-center justify-center gap-1.5 py-3 text-xs sm:text-sm font-bold transition-colors ${
                 active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              {tab.label}
+              <Icon className="h-3.5 w-3.5" />
+              <span>{label}</span>
               {active && (
                 <span className="absolute bottom-0 left-1/4 right-1/4 h-0.5 rounded-full bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.85)]" />
               )}
@@ -670,9 +584,212 @@ export function ProfilView({
         </div>
       )}
 
-      {/* Tab 3: Rank, Akun, Premium, APK & Shortcuts */}
+      {/* Tab 3: Pengaturan (Premium, Ganti Foto, Ganti Banner, Akun, Rank & APK) */}
       {activeSubTab === 'profil' && (
         <div className="space-y-4">
+          {/* 1. Premium Card — diletakkan paling atas di Pengaturan agar mudah ditemukan */}
+          <div className="liquid-glass relative overflow-hidden rounded-3xl border border-amber-300/35 bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-amber-600/10 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/25 text-amber-200 border border-amber-300/40">
+                  <Crown className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="font-display text-sm font-bold text-amber-100">
+                      {profile.isPremium ? 'KuraStream Premium Aktif' : 'KuraStream Premium'}
+                    </p>
+                    {profile.isPremium ? (
+                      <VerifiedBadge size="sm" />
+                    ) : (
+                      <span className="rounded-full border border-amber-300/40 bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                        Rp 5.000 / minggu
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-zinc-200">
+                    {profile.isPremium && profile.premiumUntil
+                      ? `Aktif sampai ${formatShortDate(profile.premiumUntil)} · Transfer DANA ${DANA_NUMBER} untuk perpanjang`
+                      : `Bayar via DANA ${DANA_NUMBER} · Klip episode asli, nama galaxy, VIP & Centang Biru`}
+                  </p>
+                </div>
+              </div>
+              {profile.isPremium ? (
+                <button
+                  type="button"
+                  onClick={onOpenPremiumModal}
+                  className="liquid-glass-subtle inline-flex min-h-[38px] shrink-0 items-center rounded-full px-4 text-xs font-bold text-amber-200"
+                >
+                  Perpanjang
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onOpenPremiumModal}
+                  className="min-h-[40px] shrink-0 rounded-full bg-amber-400 px-4 py-1.5 text-xs font-bold text-zinc-950 transition-colors hover:bg-amber-300"
+                >
+                  Beli Rp 5.000 (DANA)
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* 1b. Panel Admin — hanya tampil untuk email pemilik (aria.sukmawardana@gmail.com) */}
+          {isAdmin && <AdminPaymentPanel />}
+
+          {/* 2. Ganti Foto Profil — langsung di dalam tab Pengaturan */}
+          <div ref={avatarSectionRef} className="liquid-glass rounded-3xl p-4 sm:p-5 space-y-3 scroll-mt-16">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-sm font-bold text-white">Ganti Foto Profil</h3>
+                <p className="text-[11px] text-zinc-400">
+                  Pilih karakter anime dari gacha, unggah dari galeri, atau tempel link HTTPS.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAvatarUrlInput(profile.avatarUrl || '');
+                  setShowAvatarPicker((v) => !v);
+                }}
+                className="liquid-glass-subtle inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-white hover:bg-white/[0.12]"
+              >
+                <Camera className="h-3.5 w-3.5 text-orange-300" />
+                {showAvatarPicker ? 'Tutup' : 'Pilih Foto'}
+              </button>
+            </div>
+
+            {showAvatarPicker && (
+              <div className="space-y-3 border-t border-white/10 pt-3">
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAvatarBroken(false);
+                      onUpdateAvatar({
+                        avatarId: '',
+                        avatarUrl: '',
+                        avatarRarity: 'Normal',
+                        localAvatarDataUrl: '',
+                      });
+                    }}
+                    className="text-[11px] font-semibold text-zinc-400 hover:text-white"
+                  >
+                    Reset ke Inisial
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {GACHA_AVATARS.map((preset) => {
+                    const owned = ownedAvatars.has(preset.id);
+                    const selected =
+                      !localAvatarDataUrl && !profile.avatarUrl && profile.avatarId === preset.id;
+                    const meta = RARITY_META[preset.rarity];
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          if (!owned) {
+                            setActiveSubTab('gacha');
+                            return;
+                          }
+                          handleEquipGachaAvatar(preset);
+                        }}
+                        className={`relative flex flex-col items-center gap-1 rounded-2xl border p-2.5 transition-all ${
+                          selected
+                            ? `${meta.cardBorderClass} bg-white/[0.12] ring-2 ring-orange-400/70`
+                            : `${meta.cardBorderClass} bg-white/[0.04] hover:bg-white/[0.08]`
+                        }`}
+                      >
+                        <span
+                          className={`absolute right-1.5 top-1.5 rounded-full border px-1.5 py-0.5 text-[8px] font-bold ${meta.badgeClass}`}
+                        >
+                          {meta.label}
+                        </span>
+                        <div
+                          className={`relative mt-2 h-12 w-12 overflow-hidden rounded-full ${
+                            owned ? meta.avatarRingClass : 'ring-1 ring-white/10'
+                          }`}
+                        >
+                          <img
+                            src={preset.imageSrc}
+                            alt={preset.name}
+                            referrerPolicy="no-referrer"
+                            className={`h-full w-full object-cover ${preset.filterClass} ${
+                              owned ? '' : 'grayscale opacity-50'
+                            }`}
+                          />
+                          {!owned && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+                              <Lock className="h-3.5 w-3.5 text-zinc-200" />
+                            </div>
+                          )}
+                        </div>
+                        <span className="truncate max-w-full text-[11px] font-semibold text-zinc-100">
+                          {preset.name}
+                        </span>
+                        {!owned && (
+                          <span className="text-[9px] text-amber-300">Buka di Gacha</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLocalFileChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="liquid-glass-subtle inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-white hover:bg-white/[0.12]"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-orange-300" />
+                    Pilih Foto dari Galeri
+                  </button>
+                  <span className="text-[10px] text-zinc-400">
+                    Gunakan link HTTPS agar foto kustom tampil di komentar publik.
+                  </span>
+                </div>
+
+                <form onSubmit={handleAvatarUrlSubmit} className="flex items-center gap-2">
+                  <input
+                    type="url"
+                    value={avatarUrlInput}
+                    onChange={(e) => setAvatarUrlInput(e.target.value)}
+                    placeholder="Atau tempel link gambar HTTPS (contoh: https://...)"
+                    className="liquid-glass-subtle min-h-[38px] flex-1 rounded-xl px-3 text-xs text-white placeholder-zinc-400 focus:border-sky-400/50 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="liquid-glass-orange min-h-[38px] shrink-0 rounded-xl px-3.5 text-xs font-semibold text-white"
+                  >
+                    Simpan
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+
+          {/* 3. Ganti Banner Profil — langsung di dalam tab Pengaturan */}
+          <BannerSettingsPanel
+            bannerId={profile.bannerId}
+            customBannerUrl={profile.customBannerUrl}
+            bannerEpisodeSlug={profile.bannerEpisodeSlug}
+            episodeChoices={episodeChoices}
+            unlockedBanners={ownedBanners}
+            isPremium={profile.isPremium}
+            onSelectBanner={onUpdateBanner}
+            onRequirePremium={onOpenPremiumModal}
+            onOpenGacha={() => setActiveSubTab('gacha')}
+          />
+
           {/* Account Login / Status Card */}
           <div className="liquid-glass rounded-3xl p-4 sm:p-5">
             {isAuthenticated ? (
@@ -804,38 +921,6 @@ export function ProfilView({
             </div>
           </div>
 
-          {/* Premium Card */}
-          <div className="liquid-glass relative overflow-hidden rounded-3xl border border-amber-300/35 bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-amber-600/10 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/25 text-amber-200 border border-amber-300/40">
-                  <Crown className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <p className="font-display text-sm font-bold text-amber-100">
-                      {profile.isPremium ? 'Animuse Premium Aktif' : 'Gabung Premium'}
-                    </p>
-                    {profile.isPremium && <VerifiedBadge size="sm" />}
-                  </div>
-                  <p className="text-xs text-zinc-200">
-                    Klip episode asli jadi banner, nama warna galaxy, 2x XP level, &amp; Centang Biru
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onTogglePremium}
-                className={`min-h-[40px] shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
-                  profile.isPremium
-                    ? 'liquid-glass-subtle text-amber-200'
-                    : 'bg-amber-400 text-zinc-950 hover:bg-amber-300'
-                }`}
-              >
-                {profile.isPremium ? 'Aktif' : 'Aktifkan'}
-              </button>
-            </div>
-          </div>
 
           {/* Shortcut Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">

@@ -17,6 +17,7 @@ import {
 import type {BannerUpdatePayload} from '../components/ProfileBanner';
 import {logoutAccount} from '../lib/authService';
 import {OperationType, auth, db, handleFirestoreError} from '../lib/firebase';
+import {ADMIN_EMAIL} from '../lib/paymentConfig';
 import {
   POINTS_PER_WATCH_BLOCK,
   SPIN_COST,
@@ -60,7 +61,7 @@ function mergeUnlockedIds(raw: unknown, starterId: string): string[] {
 }
 
 const GUEST_PROFILE: UserProfile = {
-  name: 'Tamu Animuse',
+  name: 'Tamu KuraStream',
   memberId: 'Tamu',
   isLoggedIn: false,
   watchSeconds: 0,
@@ -263,15 +264,24 @@ export function useAppStore() {
               ? getAvatarItemById(serverAvatarId)?.rarity || 'Normal'
               : 'Normal';
 
+          const serverPremiumUntil =
+            typeof data.premiumUntil === 'number' && Number.isFinite(data.premiumUntil)
+              ? data.premiumUntil
+              : undefined;
+          const effectiveIsPremium = Boolean(
+            data.isPremium && (!serverPremiumUntil || serverPremiumUntil > Date.now()),
+          );
+
           return {
             uid,
-            name: String(data.name || authUser.displayName || 'Otaku Animuse'),
+            name: String(data.name || authUser.displayName || 'Otaku KuraStream'),
             username: typeof data.username === 'string' ? data.username : undefined,
             provider: data.provider === 'username' ? 'username' : 'google',
             isLoggedIn: true,
             memberId: String(data.memberId || data.memberNumber || '1'),
             watchSeconds: mergedWatch,
-            isPremium: Boolean(data.isPremium),
+            isPremium: effectiveIsPremium,
+            premiumUntil: serverPremiumUntil,
             bannerId: serverBannerId,
             bannerRarity: resolvedBannerRarity,
             customBannerUrl:
@@ -901,9 +911,15 @@ export function useAppStore() {
     return count;
   }, [authUser?.uid, commentsByKey]);
 
+  const isAdmin = Boolean(
+    authUser?.emailVerified && authUser.email?.toLowerCase() === ADMIN_EMAIL,
+  );
+
   return {
     authReady,
     isAuthenticated: Boolean(authUser),
+    isAdmin,
+    userEmail: authUser?.email || undefined,
     authModalOpen,
     openAuthModal: () => setAuthModalOpen(true),
     closeAuthModal: () => setAuthModalOpen(false),

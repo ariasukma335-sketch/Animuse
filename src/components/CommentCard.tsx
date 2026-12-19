@@ -3,12 +3,14 @@ import {VerifiedBadge} from './VerifiedBadge';
 import {formatRelativeTime} from '../lib/api';
 import {resolveAvatarFilterClass, resolveAvatarSrc} from '../lib/avatars';
 import {
+  OBITO_SHARINGAN_BANNER_ID,
   RARITY_META,
   getAvatarItemById,
   getBannerItemById,
   isValidRarity,
 } from '../lib/gacha';
 import type {CommentItem, RarityTier} from '../types/anime';
+import {SharinganObitoArt} from './SharinganObitoArt';
 
 interface CommentCardProps {
   comment: CommentItem;
@@ -63,14 +65,24 @@ export function CommentCard({
 
   const initial = comment.author.trim().charAt(0).toUpperCase() || 'A';
 
+  const isSharinganBanner = !comment.bannerPoster && bannerItem?.id === OBITO_SHARINGAN_BANNER_ID;
+  const hasBannerVisual = Boolean(bannerImageSrc || isSharinganBanner);
+
   return (
     <div
       className={`relative overflow-hidden rounded-2xl border p-3.5 ${
-        bannerImageSrc ? bannerMeta.cardBorderClass : 'border-white/15'
+        hasBannerVisual ? bannerMeta.cardBorderClass : 'border-white/15'
       } bg-[#0c0d18]`}
     >
       {/* Commenter's Profile Banner Background */}
-      {bannerImageSrc && (
+      {isSharinganBanner ? (
+        <>
+          <div className="pointer-events-none absolute inset-0">
+            <SharinganObitoArt mode="comment" />
+          </div>
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07070B]/92 via-[#07070B]/74 to-[#07070B]/35" />
+        </>
+      ) : bannerImageSrc ? (
         <>
           <img
             src={bannerImageSrc}
@@ -84,10 +96,10 @@ export function CommentCard({
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07070B]/92 via-[#07070B]/78 to-[#07070B]/58" />
         </>
-      )}
+      ) : null}
 
       {/* Subtle rarity pill on top-right when Rare/Epic/Legend */}
-      {bannerRarity !== 'Normal' && bannerImageSrc && (
+      {bannerRarity !== 'Normal' && hasBannerVisual && (
         <span
           className={`pointer-events-none absolute right-2.5 top-2 z-10 rounded-full border px-2 py-0.5 text-[9px] font-bold backdrop-blur-md ${bannerMeta.badgeClass}`}
         >
