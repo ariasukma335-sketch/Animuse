@@ -2852,8 +2852,8 @@ async function startServer() {
     }
   });
 
-  const ANIMUSE_PUBLIC_URL = 'https://wajikanime-stream.ai.studio';
-  const ANIMUSE_PWABUILDER_URL = `https://www.pwabuilder.com/reportcard?site=${encodeURIComponent(ANIMUSE_PUBLIC_URL)}`;
+  const KURASTREAM_PUBLIC_URL = 'https://wajikanime-stream.ai.studio';
+  const KURASTREAM_PWABUILDER_URL = `https://www.pwabuilder.com/reportcard?site=${encodeURIComponent(KURASTREAM_PUBLIC_URL)}`;
 
   app.get('/api/download-launcher', (_req, res) => {
     const html = `<!doctype html>
@@ -2943,8 +2943,8 @@ async function startServer() {
     <div class="logo">K</div>
     <h1>KuraStream</h1>
     <p>File peluncur cepat untuk membuka aplikasi streaming anime KuraStream di HP atau komputer.</p>
-    <a class="btn btn-primary" href="${ANIMUSE_PUBLIC_URL}">Buka KuraStream Sekarang</a>
-    <a class="btn btn-secondary" href="${ANIMUSE_PWABUILDER_URL}" target="_blank" rel="noopener noreferrer">Buat File .APK di PWABuilder</a>
+    <a class="btn btn-primary" href="${KURASTREAM_PUBLIC_URL}">Buka KuraStream Sekarang</a>
+    <a class="btn btn-secondary" href="${KURASTREAM_PWABUILDER_URL}" target="_blank" rel="noopener noreferrer">Buat File .APK di PWABuilder</a>
     <div class="note">
       <strong>Cara pasang seperti aplikasi di HP Android:</strong><br/>
       1. Buka KuraStream lewat tombol di atas di Chrome.<br/>

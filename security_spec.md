@@ -1,4 +1,4 @@
-# Animuse Firestore Security Spec
+# KuraStream Firestore Security Spec
 
 ## Access Control Summary
 1. `test/connection`: Public single-doc `get` allowed for startup server connectivity check; all writes denied.

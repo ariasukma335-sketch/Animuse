@@ -44,12 +44,12 @@ import type {
 export {RANK_TIERS, computeLevelProgress};
 
 const STORAGE_KEYS = {
-  bookmarks: 'animuse_bookmarks_v1',
-  history: 'animuse_history_v1',
-  likes: 'animuse_likes_v1',
-  comments: 'animuse_comments_v1',
-  profile: 'animuse_profile_v2',
-  localAvatar: 'animuse_local_avatar_v1',
+  bookmarks: 'kurastream_bookmarks_v1',
+  history: 'kurastream_history_v1',
+  likes: 'kurastream_likes_v1',
+  comments: 'kurastream_comments_v1',
+  profile: 'kurastream_profile_v2',
+  localAvatar: 'kurastream_local_avatar_v1',
 };
 
 function mergeUnlockedIds(raw: unknown, starterId: string): string[] {

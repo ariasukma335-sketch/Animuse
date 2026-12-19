@@ -51,7 +51,7 @@ export function normalizeUsername(raw: string): {
   return {
     display: cleaned,
     lower,
-    syntheticEmail: `${lower}@users.animuse.app`,
+    syntheticEmail: `${lower}@users.kurastream.app`,
   };
 }
 

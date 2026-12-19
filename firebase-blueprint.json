@@ -131,7 +131,7 @@
     },
     "PaymentOrder": {
       "title": "PaymentOrder",
-      "description": "Manual DANA payment confirmation request for 7-day Animuse Premium (Rp 5.000).",
+      "description": "Manual DANA payment confirmation request for 7-day KuraStream Premium (Rp 5.000).",
       "type": "object",
       "properties": {
         "uid": { "type": "string" },

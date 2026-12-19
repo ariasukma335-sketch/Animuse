@@ -7,7 +7,7 @@ interface VerifiedBadgeProps {
 
 export function VerifiedBadge({size = 'md', className = ''}: VerifiedBadgeProps) {
   const uid = useId().replace(/:/g, '');
-  const gradId = `animuse-verified-blue-${uid}`;
+  const gradId = `kurastream-verified-blue-${uid}`;
   const dims =
     size === 'sm' ? 'h-3.5 w-3.5' : size === 'lg' ? 'h-5 w-5' : 'h-4 w-4';
 
